@@ -1,4 +1,4 @@
-import { Repeat } from 'lucide-react-native';
+import { Paperclip, Repeat } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { useT } from '@/i18n';
@@ -34,6 +34,7 @@ export function ExpenseRow({ expense, onPress, onLongPress, showDate = false, di
       subtitle={detail}
       trailing={
         <View style={styles.trailing}>
+          {expense.receipt_url ? <Paperclip size={14} color={theme.faint(0.4)} accessibilityLabel={t('Has a receipt')} /> : null}
           {expense.recurring ? <Repeat size={14} color={theme.faint(0.4)} accessibilityLabel={t('Recurring')} /> : null}
           <Txt weight="semibold" numberOfLines={1}>
             {formatMoney(expense.price)}

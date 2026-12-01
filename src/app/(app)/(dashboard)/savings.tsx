@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { CategoryBadge } from '@/components/CategoryBadge';
 import { Fab } from '@/components/Fab';
 import { Header } from '@/components/Header';
 import { IconDisc } from '@/components/IconDisc';
@@ -12,14 +13,17 @@ import { MonthStepper } from '@/components/MonthStepper';
 import { PillButton } from '@/components/PillButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
+import { useSheet } from '@/components/Sheet';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
-import { useSavingsEntries, useSavingsPlan, useSavingsSummary } from '@/hooks/savings';
+import { useSavingsEntries, useSavingsGoals, useSavingsPlan, useSavingsSummary } from '@/hooks/savings';
+import { SavingsGoalSheet } from '@/sheets/SavingsGoalSheet';
+import { useCan } from '@/store/permissions';
 import { useT } from '@/i18n';
 import { useLocaleStore } from '@/store/locale';
 import { layout } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { SavingsEntry, SavingsStatus } from '@/types/api';
+import type { SavingsEntry, SavingsGoal, SavingsStatus } from '@/types/api';
 import { currentYm, dayLabel, monthLabel } from '@/utils/dates';
 import { amountNumber, formatMoney } from '@/utils/money';
 
@@ -36,6 +40,14 @@ export default function SavingsScreen() {
   const summary = useSavingsSummary(month);
   const entries = useSavingsEntries(month);
   const plan = useSavingsPlan(month);
+  const goals = useSavingsGoals();
+  const goalSheet = useSheet();
+  const [goal, setGoal] = useState<SavingsGoal | null>(null);
+  const canCreate = useCan('savings.create');
+  const openGoal = (next: SavingsGoal | null) => {
+    setGoal(next);
+    goalSheet.present();
+  };
   const openPlan = () => router.push({ pathname: '/savings-plan-form', params: { month } });
   const openEntry = (entry: SavingsEntry | null) => router.push({ pathname: '/savings-entry-form', params: entry ? { month, uuid: entry.uuid } : { month } });
 
@@ -43,6 +55,7 @@ export default function SavingsScreen() {
     void summary.refetch();
     void entries.refetch();
     void plan.refetch();
+    void goals.refetch();
   };
 
   const statusLine = (status: SavingsStatus, remaining: string) => {
@@ -130,6 +143,31 @@ export default function SavingsScreen() {
           </ScrollView>
         ) : null}
 
+        <Card padded={false} style={styles.card}>
+          <View style={[styles.rowBetween, styles.goalsHead]}>
+            <Txt variant="heading">{t('Goals')}</Txt>
+            {canCreate ? <PillButton label={t('New goal')} variant="tonal" size="sm" onPress={() => openGoal(null)} /> : null}
+          </View>
+          {goals.isPending ? null : (goals.data ?? []).length === 0 ? (
+            <Txt variant="label" faint={0.55} style={styles.goalsEmpty}>
+              {t('Set a goal — a trip, a phone, an emergency fund — and track it here.')}
+            </Txt>
+          ) : (
+            (goals.data ?? []).map((g, index, all) => (
+              <ListRow
+                key={g.uuid}
+                leading={<CategoryBadge color={g.color} icon={g.icon} size={38} />}
+                title={g.name}
+                subtitle={`${formatMoney(g.current_amount)} ${t('of')} ${formatMoney(g.target_amount)}${g.target_date ? ` · ${dayLabel(g.target_date, locale)}` : ''}`}
+                trailingText={`${g.percent}%`}
+                trailingColor={g.percent >= 100 ? theme.accent : undefined}
+                divider={index < all.length - 1}
+                onPress={() => openGoal(g)}
+              />
+            ))
+          )}
+        </Card>
+
         {entries.isPending ? (
           <SkeletonCard lines={3} />
         ) : entries.isError ? (
@@ -158,7 +196,8 @@ export default function SavingsScreen() {
           </Card>
         ) : null}
       </Screen>
-      <Fab onPress={() => openEntry(null)} accessibilityLabel={t('Add to savings')} />
+      {canCreate ? <Fab onPress={() => openEntry(null)} accessibilityLabel={t('Add to savings')} /> : null}
+      <SavingsGoalSheet sheetRef={goalSheet.ref} goal={goal} />
     </>
   );
 }
@@ -170,6 +209,8 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   card: { paddingHorizontal: 14 },
+  goalsHead: { paddingTop: 14, paddingBottom: 6 },
+  goalsEmpty: { paddingBottom: 14 },
   // Out to the screen edges, then padded back in: the cards scroll to the
   // edge rather than being clipped at the page inset.
   summaryRow: { marginHorizontal: -layout.pageInset },

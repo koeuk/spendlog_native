@@ -80,3 +80,33 @@ export function monthBounds(ym: Ym): { from: Ymd; to: Ymd } {
 export function isFutureYmd(ymd: Ymd): boolean {
   return ymd > todayYmd();
 }
+
+export type DatePreset = 'today' | 'week' | 'month' | 'last-month' | 'year';
+
+export const DATE_PRESETS: { value: DatePreset; label: string }[] = [
+  { value: 'today', label: 'Today' },
+  { value: 'week', label: 'This week' },
+  { value: 'month', label: 'This month' },
+  { value: 'last-month', label: 'Last month' },
+  { value: 'year', label: 'This year' },
+];
+
+/** A preset as a `from`–`to` range; weeks start on Monday, as on the web. */
+export function presetRange(preset: DatePreset, now = new Date()): { from: Ymd; to: Ymd } {
+  const today = dateParam(now);
+  switch (preset) {
+    case 'today':
+      return { from: today, to: today };
+    case 'week': {
+      const start = new Date(now);
+      start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+      return { from: dateParam(start), to: today };
+    }
+    case 'month':
+      return { from: monthBounds(currentYm()).from, to: today };
+    case 'last-month':
+      return monthBounds(shiftMonth(currentYm(), -1));
+    case 'year':
+      return { from: `${now.getFullYear()}-01-01`, to: today };
+  }
+}

@@ -10,6 +10,11 @@ import {
   getLenderOptions,
   listBorrowings,
   updateBorrowing,
+  createLenderType,
+  deleteLenderType,
+  listLenderTypes,
+  updateLenderType,
+  type LenderTypePayload,
   type BorrowingFilters,
   type BorrowingPayload,
   type RepaymentPayload,
@@ -57,4 +62,21 @@ export function useDeleteRepayment() {
     mutationFn: ({ borrowingUuid, repaymentUuid }: { borrowingUuid: string; repaymentUuid: string }) => deleteRepayment(borrowingUuid, repaymentUuid),
     onSuccess: () => invalidate(...touches.borrowing),
   });
+}
+
+// Lender types ----------------------------------------------------------------
+
+export function useLenderTypes() {
+  return useQuery({ queryKey: ['borrowings', 'lender-types'], queryFn: listLenderTypes });
+}
+
+export function useSaveLenderType() {
+  return useMutation({
+    mutationFn: ({ id, payload }: { id?: string; payload: LenderTypePayload }) => (id ? updateLenderType(id, payload) : createLenderType(payload)),
+    onSuccess: () => invalidate('borrowings', 'activity'),
+  });
+}
+
+export function useDeleteLenderType() {
+  return useMutation({ mutationFn: deleteLenderType, onSuccess: () => invalidate('borrowings', 'activity') });
 }

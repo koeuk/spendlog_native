@@ -1,8 +1,10 @@
-import { Plus } from "lucide-react-native";
+import { Camera, Plus, Sparkles, Trash2 } from "lucide-react-native";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 
 import { apiErrorMessage } from "@/api/client";
+import { draftExpense, uploadReceipt } from "@/api/endpoints/expenses";
+import { Txt } from "@/components/Txt";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { DateField } from "@/components/DateField";
 import { FormActions } from "@/components/FormActions";
@@ -20,6 +22,8 @@ import { useCan } from "@/store/permissions";
 import { toast } from "@/store/toast";
 import type { Currency, Expense } from "@/types/api";
 import { confirm } from "@/utils/confirm";
+import { pickImage } from "@/utils/pickImage";
+import { parseQuickEntry } from "@/utils/quickEntry";
 import { isFutureYmd, todayYmd } from "@/utils/dates";
 import { amountNumber } from "@/utils/money";
 
@@ -45,6 +49,10 @@ export function ExpenseForm({ title, expense, onDone }: ExpenseFormProps) {
   const save = useSaveExpense();
   const remove = useDeleteExpense();
   const [creatingCategory, setCreatingCategory] = useState(false);
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(expense?.receipt_url ?? null);
+  const [uploading, setUploading] = useState(false);
+  const [quick, setQuick] = useState("");
+  const [reading, setReading] = useState(false);
   const form = useForm({
     item: expense?.item ?? "",
     price: expense?.price ?? "",
@@ -67,6 +75,7 @@ export function ExpenseForm({ title, expense, onDone }: ExpenseFormProps) {
             price,
             currency,
             spent_on,
+            receipt_url: receiptUrl,
             ...(creatingCategory
               ? { new_category: new_category.trim() }
               : { category_uuid: category_uuid ?? undefined }),
@@ -104,6 +113,42 @@ export function ExpenseForm({ title, expense, onDone }: ExpenseFormProps) {
       }),
     );
 
+  /** AI first (shared `expense-draft` function); the on-device reading if that is unavailable. */
+  const fillFromText = async () => {
+    const text = quick.trim();
+    if (!text || reading) return;
+    setReading(true);
+    try {
+      const draft = await draftExpense(text, form.values.currency).catch(() => null);
+      const local = draft ?? parseQuickEntry(text, form.values.currency);
+      if (!local) {
+        toast(t("Describe one expense with an item and amount, e.g. coffee 2.5"), "error");
+        return;
+      }
+      form.set("item", local.item);
+      form.set("price", local.price);
+      form.set("currency", local.currency);
+      if (local.spent_on) form.set("spent_on", local.spent_on);
+      if (local.category_uuid) form.set("category_uuid", local.category_uuid);
+      toast(t("Form filled. Check the details before saving."), "success");
+    } finally {
+      setReading(false);
+    }
+  };
+
+  const attachReceipt = async () => {
+    const file = await pickImage({ square: false });
+    if (!file) return;
+    setUploading(true);
+    try {
+      setReceiptUrl(await uploadReceipt({ uri: file.uri, name: file.name, mimeType: file.type }));
+    } catch (error) {
+      toast(t(apiErrorMessage(error)), "error");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const destroy = async () => {
     if (!expense) return;
     const ok = await confirm({
@@ -137,6 +182,22 @@ export function ExpenseForm({ title, expense, onDone }: ExpenseFormProps) {
       }
     >
       <View style={styles.form}>
+        {!expense ? (
+          <View style={styles.quick}>
+            <Input
+              label={t("Quick entry")}
+              placeholder={t("e.g. coffee 2.5 or lunch 15000r")}
+              value={quick}
+              onChangeText={setQuick}
+              returnKeyType="go"
+              onSubmitEditing={fillFromText}
+              left={<Sparkles size={18} color="#8B5CF6" />}
+              right={
+                <PillButton label={t("Fill")} variant="tonal" size="sm" onPress={fillFromText} loading={reading} />
+              }
+            />
+          </View>
+        ) : null}
         <Input
           label={t("Item")}
           value={form.values.item}
@@ -208,6 +269,22 @@ export function ExpenseForm({ title, expense, onDone }: ExpenseFormProps) {
           maximumDate={new Date()}
           error={form.errors.spent_on}
         />
+        <View style={styles.receipt}>
+          <Txt variant="label" faint={0.7} style={styles.receiptLabel}>
+            {t("Receipt")}
+          </Txt>
+          {receiptUrl ? (
+            <View style={styles.receiptRow}>
+              <Image source={{ uri: receiptUrl }} style={styles.receiptImage} accessibilityLabel={t("Receipt photo")} />
+              <View style={styles.receiptButtons}>
+                <PillButton label={t("Replace")} icon={Camera} variant="tonal" size="sm" onPress={attachReceipt} loading={uploading} />
+                <PillButton label={t("Remove")} icon={Trash2} variant="ghost" size="sm" onPress={() => setReceiptUrl(null)} />
+              </View>
+            </View>
+          ) : (
+            <PillButton label={t("Attach a receipt photo")} icon={Camera} variant="tonal" size="sm" onPress={attachReceipt} loading={uploading} />
+          )}
+        </View>
       </View>
     </FormScreen>
   );
@@ -217,4 +294,10 @@ const styles = StyleSheet.create({
   form: { gap: 4 },
   footerButton: { marginTop: 16 },
   save: { marginTop: 4 },
+  quick: { marginBottom: 8 },
+  receipt: { gap: 8, marginTop: 8 },
+  receiptLabel: { marginLeft: 12 },
+  receiptRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  receiptImage: { width: 72, height: 96, borderRadius: 12 },
+  receiptButtons: { flex: 1, gap: 8, alignItems: "flex-start" },
 });

@@ -12,7 +12,7 @@ import type { RecurringKind, Ym } from '@/types/api';
  * invalidate everything it touched with `invalidate('expenses', 'dashboard')`.
  */
 export const keys = {
-  dashboard: (budgetMonth?: Ym, breakdownMonth?: Ym) => ['dashboard', budgetMonth ?? null, breakdownMonth ?? null] as const,
+  dashboard: (budgetMonth?: Ym, breakdownMonth?: Ym, breakdownPeriod?: string) => ['dashboard', budgetMonth ?? null, breakdownMonth ?? null, breakdownPeriod ?? 'month'] as const,
   report: (params: ReportParams) => ['reports', params] as const,
   expenses: (filters: ExpenseFilters) => ['expenses', 'list', filters] as const,
   expense: (uuid: string) => ['expenses', 'one', uuid] as const,

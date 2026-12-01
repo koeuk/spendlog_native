@@ -1,4 +1,4 @@
-import { Banknote, Handshake, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
+import { Banknote, Handshake, Landmark, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import { ListRow } from '@/components/ListRow';
@@ -27,6 +27,7 @@ const ENTRIES: Entry[] = [
   { icon: Banknote, label: 'Income', branch: '(dashboard)', screen: 'income', permission: 'incomes.view' },
   { icon: Repeat, label: 'Recurring', branch: '(dashboard)', screen: 'recurring', permission: 'expenses.view' },
   { icon: Handshake, label: 'Borrowing', branch: '(dashboard)', screen: 'borrowings/index', permission: 'borrowings.view' },
+  { icon: Landmark, label: 'Lender types', branch: '(profile)', screen: 'lender-types', permission: 'borrowings.view' },
   { icon: Tags, label: 'Categories', branch: '(profile)', screen: 'categories', permission: 'categories.view' },
   { icon: Tag, label: 'Sources', branch: '(profile)', screen: 'income-sources', permission: 'incomes.view' },
   { icon: History, label: 'Activity log', branch: '(profile)', screen: 'activity/index' },

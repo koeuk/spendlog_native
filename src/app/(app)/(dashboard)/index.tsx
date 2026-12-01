@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ChevronRight } from 'lucide-react-native';
+import { Eye, EyeOff, Scale } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -23,6 +23,7 @@ import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { SummaryControlCard } from '@/components/SummaryControlCard';
 import { ManageCardsSheet } from '@/sheets/ManageCardsSheet';
+import { useAmountsStore, useMoney } from '@/store/amounts';
 import { useDashboardCardsStore, type SummaryCardId } from '@/store/dashboardCards';
 import { useLocaleStore } from '@/store/locale';
 import { useSessionStore } from '@/store/session';
@@ -55,7 +56,10 @@ function DashboardScreen() {
   const user = useSessionStore((state) => state.user);
   const [month, setMonth] = useState(currentYm());
   const [granularity, setGranularity] = useState<Granularity>('month');
-  const dashboard = useDashboard(month, month);
+  const [breakdownPeriod, setBreakdownPeriod] = useState<Granularity>('month');
+  const dashboard = useDashboard(month, month, breakdownPeriod);
+  const amountsHidden = useAmountsStore((state) => state.hidden);
+  const toggleAmounts = useAmountsStore((state) => state.toggle);
   const at = granularity === 'month' ? month : granularity === 'year' ? month.slice(0, 4) : undefined;
   const report = useReport({ period: granularity, at });
   const openExpense = (expense: Expense | null) => router.push(expense ? { pathname: '/expense-form', params: { uuid: expense.uuid } } : '/expense-form');
@@ -84,6 +88,15 @@ function DashboardScreen() {
                 {user?.name ?? ''}
               </Txt>
             </View>
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: amountsHidden }}
+              accessibilityLabel={amountsHidden ? t('Show amounts') : t('Hide amounts')}
+              hitSlop={10}
+              onPress={toggleAmounts}
+              style={styles.eye}>
+              {amountsHidden ? <EyeOff size={22} color="#888" /> : <Eye size={22} color="#888" />}
+            </Pressable>
           </View>
         }>
         <MonthStepper month={month} onChange={setMonth} />
@@ -98,7 +111,7 @@ function DashboardScreen() {
             <ErrorState error={dashboard.error} onRetry={() => void dashboard.refetch()} compact />
           </Card>
         ) : dashboard.data ? (
-          <DashboardBody data={dashboard.data} month={month} onOpenExpense={openExpense} />
+          <DashboardBody data={dashboard.data} month={month} onOpenExpense={openExpense} breakdownPeriod={breakdownPeriod} onBreakdownPeriod={setBreakdownPeriod} />
         ) : null}
 
         <Card style={styles.section}>
@@ -119,8 +132,23 @@ function DashboardScreen() {
   );
 }
 
-function DashboardBody({ data, month, onOpenExpense }: { data: Dashboard; month: string; onOpenExpense: (expense: Expense | null) => void }) {
+function DashboardBody({
+  data,
+  month,
+  onOpenExpense,
+  breakdownPeriod,
+  onBreakdownPeriod,
+}: {
+  data: Dashboard;
+  month: string;
+  onOpenExpense: (expense: Expense | null) => void;
+  breakdownPeriod: Granularity;
+  onBreakdownPeriod: (period: Granularity) => void;
+}) {
   const t = useT();
+  // Masked while the hide-amounts toggle is on.
+  const formatMoney = useMoney();
+  const health = data.financial_health;
   const theme = useTheme();
   const router = useRouter();
   const locale = useLocaleStore((state) => state.locale);
@@ -266,10 +294,55 @@ function DashboardBody({ data, month, onOpenExpense }: { data: Dashboard; month:
 
       <ManageCardsSheet sheetRef={manageCardsSheet.ref} />
 
+      {health ? (
+        <Card style={styles.section}>
+          <View style={styles.rowBetween}>
+            <View style={styles.sliceName}>
+              <Scale size={18} color={theme.faint(0.6)} />
+              <Txt variant="heading">{t('Net worth')}</Txt>
+            </View>
+            <View style={[styles.badge, { backgroundColor: `${BADGE[health.badge_color]}22` }]}>
+              <Txt variant="label" weight="semibold" color={BADGE[health.badge_color]}>
+                {t(health.status_label)}
+              </Txt>
+            </View>
+          </View>
+          <Txt variant="xl" color={isNegative(health.net_worth) ? theme.errorInk : theme.text}>
+            {formatMoney(health.net_worth, 'signed')}
+          </Txt>
+          <View style={styles.rowBetween}>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/savings')} style={styles.grow}>
+              <Txt variant="label" faint={0.55}>
+                {t('Savings')}
+              </Txt>
+              <Txt weight="semibold">{formatMoney(health.total_savings, 'signed')}</Txt>
+            </Pressable>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/borrowings')} style={styles.grow}>
+              <Txt variant="label" faint={0.55}>
+                {t('Still owed')}
+              </Txt>
+              <Txt weight="semibold" color={amountNumber(health.total_debt) > 0 ? theme.errorInk : theme.text}>
+                {formatMoney(health.total_debt)}
+              </Txt>
+            </Pressable>
+          </View>
+          {health.overdue_count > 0 ? (
+            <Txt variant="label" color={theme.errorInk}>
+              {health.overdue_count === 1 ? t('1 repayment is overdue') : t(':count repayments are overdue', { count: health.overdue_count })}
+            </Txt>
+          ) : null}
+        </Card>
+      ) : null}
+
       <Card style={styles.section}>
         <Txt variant="heading">{t('By category')}</Txt>
+        <Segmented
+          options={GRANULARITIES.map((option) => ({ value: option.value, label: t(option.label) }))}
+          value={breakdownPeriod}
+          onChange={onBreakdownPeriod}
+        />
         {data.breakdown.length === 0 ? (
-          <Txt faint={0.5}>{t('Nothing spent this month yet.')}</Txt>
+          <Txt faint={0.5}>{breakdownPeriod === 'month' ? t('Nothing spent this month yet.') : t('Nothing spent in this period.')}</Txt>
         ) : (
           data.breakdown.map((slice) => (
             <View key={slice.uuid} style={styles.slice}>
@@ -335,7 +408,11 @@ const styles = StyleSheet.create({
   sliceName: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   sliceAmount: { minWidth: 72, textAlign: 'right' },
   dot: { width: 10, height: 10, borderRadius: 5 },
+  eye: { padding: 6 },
+  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
 });
+
+const BADGE: Record<string, string> = { blue: '#3B82F6', emerald: '#10B981', amber: '#F59E0B', rose: '#F43F5E' };
 
 export default function GatedDashboardScreen() {
   return (

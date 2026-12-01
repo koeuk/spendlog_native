@@ -1,4 +1,4 @@
-import { dayLabel, isValidYm, longDate, monthBounds, monthLabel, parseYmd, shiftMonth } from '../dates';
+import { dayLabel, isValidYm, longDate, monthBounds, monthLabel, parseYmd, presetRange, shiftMonth } from '../dates';
 
 describe('months', () => {
   it('shifts across year boundaries in the API format', () => {
@@ -32,5 +32,14 @@ describe('days', () => {
     expect(dayLabel('2026-08-17')).toBe('17 Aug');
     expect(longDate('2026-08-17')).toBe('Mon, 17 Aug 2026');
     expect(dayLabel('bad')).toBe('bad');
+  });
+});
+
+describe('presetRange', () => {
+  const wed = new Date(2026, 6, 15); // Wed 15 Jul 2026
+  it('starts weeks on Monday and ends ranges today', () => {
+    expect(presetRange('today', wed)).toEqual({ from: '2026-07-15', to: '2026-07-15' });
+    expect(presetRange('week', wed)).toEqual({ from: '2026-07-13', to: '2026-07-15' });
+    expect(presetRange('year', wed)).toEqual({ from: '2026-01-01', to: '2026-07-15' });
   });
 });

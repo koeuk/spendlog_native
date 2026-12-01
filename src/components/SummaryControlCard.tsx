@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Card } from "@/components/Card";
 import { ProgressBar } from "@/components/ProgressBar";
 import { Txt } from "@/components/Txt";
+import { useMoney } from '@/store/amounts';
 import { useT } from "@/i18n";
 import {
   useDashboardCardsStore,
@@ -13,7 +14,7 @@ import {
 import { radius } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 import type { Dashboard, Money } from "@/types/api";
-import { amountNumber, formatMoney } from "@/utils/money";
+import { amountNumber } from '@/utils/money';
 
 interface SummaryControlCardProps {
   data: Dashboard;
@@ -37,6 +38,8 @@ export function SummaryControlCard({
   onOpenManage,
 }: SummaryControlCardProps) {
   const t = useT();
+  // Masked while the dashboard's hide-amounts toggle is on.
+  const formatMoney = useMoney();
   const theme = useTheme();
   const router = useRouter();
   const cards = useDashboardCardsStore((state) => state.cards);

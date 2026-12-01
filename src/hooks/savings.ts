@@ -9,9 +9,15 @@ import {
   listSavingsEntries,
   setSavingsPlan,
   updateSavingsEntry,
+  contributeToGoal,
+  createSavingsGoal,
+  deleteSavingsGoal,
+  listSavingsGoals,
+  updateSavingsGoal,
   type SavingsEntryPayload,
+  type SavingsGoalPayload,
 } from '@/api/endpoints/savings';
-import type { Ym } from '@/types/api';
+import type { Currency, Ym } from '@/types/api';
 
 import { invalidate, keys, touches } from './keys';
 
@@ -45,4 +51,29 @@ export function useSaveSavingsEntry() {
 
 export function useDeleteSavingsEntry() {
   return useMutation({ mutationFn: deleteSavingsEntry, onSuccess: () => invalidate(...touches.savings) });
+}
+
+// Goals -----------------------------------------------------------------------
+
+export function useSavingsGoals() {
+  return useQuery({ queryKey: ['savings', 'goals'], queryFn: listSavingsGoals });
+}
+
+export function useSaveSavingsGoal() {
+  return useMutation({
+    mutationFn: ({ uuid, payload }: { uuid?: string; payload: SavingsGoalPayload }) =>
+      uuid ? updateSavingsGoal(uuid, payload) : createSavingsGoal(payload),
+    onSuccess: () => invalidate('savings', 'activity'),
+  });
+}
+
+export function useDeleteSavingsGoal() {
+  return useMutation({ mutationFn: deleteSavingsGoal, onSuccess: () => invalidate('savings', 'activity') });
+}
+
+export function useContributeToGoal() {
+  return useMutation({
+    mutationFn: ({ uuid, amount, currency }: { uuid: string; amount: string; currency?: Currency }) => contributeToGoal(uuid, amount, currency),
+    onSuccess: () => invalidate('savings', 'activity'),
+  });
 }

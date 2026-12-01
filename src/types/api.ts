@@ -475,3 +475,54 @@ export interface ColorSettings {
   button_presets: { value: string; label: string; is_default: boolean }[];
   body_presets: { value: string; label: string }[];
 }
+
+export interface NoteType {
+  uuid: string;
+  name: string;
+  color: string;
+  icon: string;
+  /** Made by this account, as opposed to one of the shared starter types. */
+  custom: boolean;
+}
+
+export interface Note {
+  uuid: string;
+  title: string;
+  content: string;
+  occurred_at: Ymd;
+  /** `HH:mm`, or null for no particular time. */
+  occurred_time: string | null;
+  type: NoteType | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type HabitFrequency = 'daily' | 'weekly' | 'custom_days';
+
+export interface Habit {
+  uuid: string;
+  name: string;
+  description: string | null;
+  color: string;
+  icon: string;
+  frequency: HabitFrequency;
+  /** ISO weekdays it is due, 1 = Monday … 7 = Sunday. */
+  target_days: number[];
+  /** `boolean` is done / not done; `measurable` counts toward `target_value` of `unit`. */
+  target_type: 'boolean' | 'measurable';
+  target_value: number;
+  unit: string | null;
+  reminder_time: string | null;
+  archived: boolean;
+  /** Days completed, `YYYY-MM-DD`, newest first (last year at most). */
+  completed_dates: Ymd[];
+  /** Logged value per day, for measurable habits. */
+  values: Record<Ymd, number>;
+  done_today: boolean;
+  current_streak: number;
+  best_streak: number;
+  /** Percent of due days completed over the last 30. */
+  completion_rate: number;
+  week: { done: number; target: number };
+  created_at: string;
+}

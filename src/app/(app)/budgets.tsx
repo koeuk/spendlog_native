@@ -1,10 +1,13 @@
-import { AlertTriangle, ChevronRight, Search } from 'lucide-react-native';
+import { AlertTriangle, ChevronRight, Download, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { CategoryBadge } from '@/components/CategoryBadge';
+import { apiErrorMessage } from '@/api/client';
+import { exportBudgetRange } from '@/api/endpoints/budgets';
 import { Header } from '@/components/Header';
+import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { MonthStepper } from '@/components/MonthStepper';
 import { ProgressBar } from '@/components/ProgressBar';
@@ -17,6 +20,8 @@ import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { BudgetSheet } from '@/sheets/BudgetSheet';
 import { useCan } from '@/store/permissions';
+import { toast } from '@/store/toast';
+import { shareCsv } from '@/utils/csv';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetLine } from '@/types/api';
 import { statusColor } from '@/utils/categoryStyle';
@@ -33,6 +38,25 @@ function BudgetsScreen() {
   const [target, setTarget] = useState<BudgetLine | null>(null);
 
   const [query, setQuery] = useState('');
+  const [exporting, setExporting] = useState(false);
+
+  /** Every line for the month on screen — the overall budget and each category spent in or budgeted — as a CSV. */
+  const exportCsv = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const rows = await exportBudgetRange(month, month);
+      await shareCsv(
+        `spendlog-budgets-${month}.csv`,
+        ['Month', 'Category', 'Budget (USD)', 'Spent (USD)', 'Remaining (USD)', 'Status'],
+        rows.map((row) => [row.month, row.name ?? t('Overall budget'), row.budget ?? '', row.spent, row.remaining ?? '', t(STATUS_LABELS[row.status])]),
+      );
+    } catch (error) {
+      toast(t(apiErrorMessage(error)), 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
   const canCreate = useCan('budgets.create');
   const canUpdate = useCan('budgets.update');
   const canDelete = useCan('budgets.delete');
@@ -55,7 +79,7 @@ function BudgetsScreen() {
         refreshing={summary.isRefetching && !summary.isPending}
         onRefresh={() => void summary.refetch()}
         contentContainerStyle={styles.content}
-        header={<Header large title={t('Budgets')} />}>
+        header={<Header large title={t('Budgets')} right={<IconButton icon={Download} onPress={() => void exportCsv()} accessibilityLabel={t('Export CSV')} />} />}>
         <MonthStepper month={month} onChange={setMonth} />
         {summary.isPending ? (
           <>

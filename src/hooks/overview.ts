@@ -6,16 +6,16 @@ import { listFaqs } from '@/api/endpoints/admin';
 import { getDashboard } from '@/api/endpoints/dashboard';
 import { queryClient } from '@/api/queryClient';
 import { getReport, type ReportParams } from '@/api/endpoints/reports';
-import type { ActivityEntry, Paginated, Ym } from '@/types/api';
+import type { ActivityEntry, Granularity, Paginated, Ym } from '@/types/api';
 
 import { keys } from './keys';
 import { useInfiniteList } from './useInfiniteList';
 
 /** Everything the home screen needs in one call; the previous month's figures stay while the next load. */
-export function useDashboard(budgetMonth?: Ym, breakdownMonth?: Ym) {
+export function useDashboard(budgetMonth?: Ym, breakdownMonth?: Ym, breakdownPeriod: Granularity = 'month') {
   return useQuery({
-    queryKey: keys.dashboard(budgetMonth, breakdownMonth),
-    queryFn: () => getDashboard({ budget_month: budgetMonth, breakdown_month: breakdownMonth }),
+    queryKey: keys.dashboard(budgetMonth, breakdownMonth, breakdownPeriod),
+    queryFn: () => getDashboard({ budget_month: budgetMonth, breakdown_month: breakdownMonth, breakdown_period: breakdownPeriod }),
     placeholderData: keepPreviousData,
   });
 }

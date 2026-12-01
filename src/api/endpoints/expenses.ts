@@ -134,3 +134,22 @@ export async function uploadReceipt(file: { uri: string; name?: string; mimeType
   if (error) throw error;
   return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 }
+
+/**
+ * AI quick entry through the shared `expense-draft` edge function: a sentence
+ * in, form fields out. Nothing is saved; the form is filled for review.
+ */
+export async function draftExpense(text: string, currency: Currency): Promise<{
+  item: string;
+  price: string;
+  currency: Currency;
+  spent_on: string;
+  category_uuid: string | null;
+}> {
+  const { data, error } = await supabase.functions.invoke('expense-draft', {
+    body: { text, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, currency },
+  });
+  if (error || !data?.draft) throw validationError('quick', 'AI could not read this expense.');
+  const d = data.draft as { item: string; price: number; currency: Currency; spent_on: string; category_id: string | null };
+  return { item: d.item, price: String(d.price), currency: d.currency, spent_on: d.spent_on, category_uuid: d.category_id };
+}
