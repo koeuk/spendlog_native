@@ -6,7 +6,7 @@ import { validationError } from '../client';
 import { toUsd } from '../currency';
 import { money, paginated } from '../map';
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 
 export type BorrowingStatusFilter = 'open' | 'settled' | 'all';
 

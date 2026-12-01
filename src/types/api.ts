@@ -32,7 +32,7 @@ export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type Granularity = 'week' | 'month' | 'year' | 'all';
 export type ExportFormat = 'pdf' | 'xlsx' | 'csv';
 export type FaqStatus = 'draft' | 'published';
-export type UserStatus = 'active' | 'invited' | 'suspended' | 'archived';
+export type UserStatus = 'active' | 'suspended';
 export type RoleName = 'super_admin' | 'admin' | 'user';
 
 export interface User {
@@ -448,6 +448,8 @@ export interface AdminUser {
   avatar_url: string | null;
   role: RoleName;
   status: UserStatus;
+  permissions: string[];
+  expenses_count: number;
   email_verified_at: string | null;
   created_at: string;
 }

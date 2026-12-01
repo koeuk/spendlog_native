@@ -1,57 +1,39 @@
-import { AxiosError, AxiosHeaders } from 'axios';
+import { ApiError, apiErrorMessage, errorStatus, fieldErrors, isNetworkError, validationError } from '../client';
 
-import { apiErrorMessage, fieldErrors, NETWORK_ERROR_MESSAGE, onUnauthorized, api, setAuthToken } from '../client';
-
-function axiosError(status: number | undefined, data?: unknown, url = '/expenses'): AxiosError {
-  const config = { url, headers: new AxiosHeaders() };
-  const response = status === undefined ? undefined : { status, data, statusText: '', headers: {}, config };
-  return new AxiosError('failed', status ? 'ERR_BAD_REQUEST' : 'ERR_NETWORK', config, undefined, response as never);
-}
+jest.mock('@/backend/lib/supabase', () => ({ supabase: { auth: { getSession: jest.fn() } } }));
 
 describe('apiErrorMessage', () => {
-  it('prefers the first validation error, then the message, then the fallback', () => {
-    expect(apiErrorMessage(axiosError(422, { message: 'The given data was invalid.', errors: { price: ['Too much.'] } }))).toBe('Too much.');
-    expect(apiErrorMessage(axiosError(409, { message: '"Food" is still in use and cannot be deleted.' }))).toBe(
-      '"Food" is still in use and cannot be deleted.',
-    );
-    expect(apiErrorMessage(axiosError(500, 'html'))).toBe('Something went wrong.');
-    expect(apiErrorMessage(new Error('boom'), 'Nope')).toBe('Nope');
+  it('prefers the first field error, then the message, then the fallback', () => {
+    expect(apiErrorMessage(validationError('amount', 'Too much.'))).toBe('Too much.');
+    expect(apiErrorMessage(new ApiError('Nope.', 403))).toBe('Nope.');
+    expect(apiErrorMessage({})).toBe('Something went wrong.');
   });
 
-  it('names the network when there is no response at all', () => {
-    expect(apiErrorMessage(axiosError(undefined))).toBe(NETWORK_ERROR_MESSAGE);
+  it('turns raw database codes into plain sentences', () => {
+    expect(apiErrorMessage({ code: '42501', message: 'new row violates row-level security policy' })).toBe('You do not have permission to do that.');
+    expect(apiErrorMessage({ code: '23503', message: 'violates foreign key constraint' })).toBe('It is still in use and cannot be removed.');
+  });
+
+  it('names the network when the request never arrived', () => {
+    const error = new TypeError('Network request failed');
+    expect(isNetworkError(error)).toBe(true);
+    expect(apiErrorMessage(error)).toBe('Cannot reach the server. Check your connection.');
+  });
+});
+
+describe('errorStatus', () => {
+  it('reads Supabase errors as the HTTP status screens expect', () => {
+    expect(errorStatus(validationError('x', 'y'))).toBe(422);
+    expect(errorStatus({ code: 'PGRST116' })).toBe(404);
+    expect(errorStatus({ code: '42501' })).toBe(403);
+    expect(errorStatus({ status: 401, message: 'JWT expired' })).toBe(401);
+    expect(errorStatus('nope')).toBeNull();
   });
 });
 
 describe('fieldErrors', () => {
   it('keys the first message by field', () => {
-    expect(fieldErrors(axiosError(422, { errors: { email: ['Taken.', 'Bad.'], name: ['Required.'] } }))).toEqual({
-      email: 'Taken.',
-      name: 'Required.',
-    });
-    expect(fieldErrors(axiosError(500))).toEqual({});
-  });
-});
-
-describe('401 handling', () => {
-  const rejected = (error: AxiosError) => {
-    const handler = (api.interceptors.response as unknown as { handlers: { rejected: (e: unknown) => Promise<never> }[] }).handlers[0];
-    return handler.rejected(error);
-  };
-
-  it('signs out on a 401 from a protected path only', async () => {
-    const listener = jest.fn();
-    const off = onUnauthorized(listener);
-    setAuthToken('abc');
-
-    await expect(rejected(axiosError(401, {}, '/login'))).rejects.toBeDefined();
-    expect(listener).not.toHaveBeenCalled();
-
-    await expect(rejected(axiosError(401, {}, '/expenses?page=2'))).rejects.toBeDefined();
-    expect(listener).toHaveBeenCalledTimes(1);
-
-    await expect(rejected(axiosError(403, {}, '/categories'))).rejects.toBeDefined();
-    expect(listener).toHaveBeenCalledTimes(1);
-    off();
+    expect(fieldErrors(new ApiError('Invalid.', 422, { amount: ['Too much.', 'Other'], note: [] }))).toEqual({ amount: 'Too much.' });
+    expect(fieldErrors(new Error('plain'))).toEqual({});
   });
 });

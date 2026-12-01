@@ -5,7 +5,7 @@ import type { AuthResponse, Currency, RoleName, User, UserStatus } from '@/types
 
 import { ApiError, validationError } from '../client';
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 
 const PROFILE_COLUMNS =
   'id, name, username, email, phone, avatar_path, role, permissions, status, preferred_currency, button_color, body_color, created_at';

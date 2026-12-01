@@ -19,7 +19,7 @@ import type { Faq } from '@/types/api';
 /** The questions the help page answers, and whether each one is live. */
 export default function FaqsSettingsScreen() {
   const t = useT();
-  const faqs = useFaqs();
+  const faqs = useFaqs(true);
   const faqSheet = useSheet();
   const [editing, setEditing] = useState<Faq | null>(null);
 

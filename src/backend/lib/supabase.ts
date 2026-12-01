@@ -15,11 +15,19 @@ if (!url || !anonKey) {
   console.warn('EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY are not set. Copy .env.example to .env.');
 }
 
+/** Static web rendering runs in Node with no `window`: keep no session there. */
+const isServer = Platform.OS === 'web' && typeof window === 'undefined';
+const serverStorage = {
+  getItem: async () => null,
+  setItem: async () => {},
+  removeItem: async () => {},
+};
+
 export const supabase = createClient(url || 'http://localhost', anonKey || 'missing', {
   auth: {
-    storage: AsyncStorage,
+    storage: isServer ? serverStorage : AsyncStorage,
     persistSession: true,
-    autoRefreshToken: true,
+    autoRefreshToken: !isServer,
     // No browser redirect lands in a native app.
     detectSessionInUrl: false,
   },

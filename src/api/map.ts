@@ -9,7 +9,7 @@
 import { localized } from '@/backend/lib/i18n';
 import type { Category, CategoryColor, Expense, Money, Paginated } from '@/types/api';
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 
 /** Any number-ish value as `"12.50"`. Rounds half away from zero at the cent. */
 export function money(value: unknown): Money {

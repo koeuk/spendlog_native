@@ -1,7 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import {
-  createAdminUser,
   createFaq,
   deleteAdminUser,
   deleteFaq,
@@ -11,6 +10,7 @@ import {
   listAdminUsers,
   removeAdminUserAvatar,
   updateAdminUser,
+  updateAdminUserPermissions,
   updateBrandingSettings,
   updateColorSettings,
   updateFaq,
@@ -46,7 +46,11 @@ export function useAdminUser(uuid: string) {
 
 export function useSaveAdminUser() {
   return useMutation({
-    mutationFn: ({ uuid, payload }: { uuid?: string; payload: AdminUserPayload }) => (uuid ? updateAdminUser(uuid, payload) : createAdminUser(payload)),
+    mutationFn: async ({ uuid, payload, permissions }: { uuid: string; payload: AdminUserPayload; permissions?: string[] }) => {
+      const saved = await updateAdminUser(uuid, payload);
+      if (permissions) await updateAdminUserPermissions(uuid, permissions);
+      return saved;
+    },
     onSuccess: () => invalidate('admin'),
   });
 }

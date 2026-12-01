@@ -1,100 +1,52 @@
-# SpendLog Native — Gap tasks vs `../budget`
+# SpendLog Native — Tasks
 
-Compared on 2026-12-02: `../budget` (Vue 3 + Supabase, the newest client) against
-this app (Expo, talks to the Laravel API in `../spendlog`). `budget/AUDIT.md`
-fixes were checked for matching behaviour here too.
+Updated 2026-12-02. The app now talks to the **same Supabase project as
+`../budget`** instead of the Laravel API. The web app's services are copied into
+`src/backend/` and wrapped by adapters in `src/api/endpoints/*`, which keep the
+shapes the screens already use (string money, `uuid`, `Paginated<T>`).
 
-Legend: **[API]** = the Laravel API in `../spendlog/routes/api.php` has no route
-for this yet, so the backend task comes first. Unmarked = the API already
-supports it, native just doesn't use it.
+## Done — Supabase migration
 
----
+- [x] `@supabase/supabase-js` client with AsyncStorage sessions (`src/backend/lib/supabase.ts`), `.env` / `.env.example` keys
+- [x] Shared services from `budget` in `src/backend/services`, RN shims for `localStorage` and i18n
+- [x] Error layer: PostgREST / Auth errors read as 401 / 403 / 404 / 409 / 422 (`src/api/client.ts`)
+- [x] Auth: email-or-username sign-in, register → six-digit confirm screen, forgot / reset by code, sign-out, session restore
+- [x] Expenses, categories, budgets, dashboard, reports, income + sources, recurring, savings, borrowings, activity, profile + avatar, preferences, branding
+- [x] Admin: users (role, status, photo, **per-user permissions**), FAQs, spending, branding, colours
+- [x] Client-side KHR → USD at the admin's rate (the server used to do this)
+- [x] Report export as CSV built on the device (no server for PDF / XLSX)
+- [x] Typecheck, lint (0 errors), 32 jest tests, web + Android bundles export
 
-## 1. Audit carry-over (from `budget/AUDIT.md`)
+## Done — audit carry-over
 
-- [ ] **Permission-aware UI (AUDIT #2, #6, #7).** Native gates everything on
-      `is_admin` only — `permissions` is never read (`src/store/session.ts`,
-      `src/types/api.ts`). Budget/web hide every action and tab by permission
-      (`budgets.create/update/delete`, `reports.view`, `dashboard.view`, …).
-  - [ ] Add `permissions: string[]` to the `User` type and a `can(perm)` helper
-  - [ ] Filter tabs in `(app)/_layout.tsx` / `TabBar` by view permissions
-  - [ ] Hide create / edit / delete buttons per resource (budgets, expenses,
-        income, recurring, savings, borrowings, categories)
-  - [ ] Inline "new category" on the expense form: gate on `categories.create`,
-        not `is_admin` (AUDIT #2 — non-admins may now add inline)
-  - [ ] Home route fallback: if `dashboard.view` is revoked, land on the first
-        tab the user may open instead of a 403 screen (AUDIT #7)
-- [ ] **Budget for a deleted category (AUDIT #1).** Make `BudgetSheet` surface
-      the server's 422 on `category_uuid` instead of a generic toast; add a test.
-- [ ] **Report stats (AUDIT #4, #5).** Server-side fixes — add a check in the
-      reports screen test that `daily_average` and the previous-period label are
-      shown as returned (no client-side recompute).
-- [ ] **Branding refresh (AUDIT #8, #9).** Ensure `useBranding` refetches on app
-      foreground and auth screens use theme tokens, not hardcoded white/dark.
+- [x] Permission-aware UI using `budget`'s permission model (`src/store/permissions.ts`)
+- [x] Tabs without view permission show a lock; dashboard redirects to the first openable tab (AUDIT #6, #7)
+- [x] Inline "new category" follows `categories.create` (AUDIT #2)
+- [x] Budget sheet hides Save / Remove per permission
+- [x] Previous-period comparison steps from the normalised month start (AUDIT #5)
 
-## 2. Budgets flow
+## Done — budgets flow
 
-- [ ] Over-budget banner across the app shell when `overall.status === 'over'`,
-      dismissible for the session (budget: `useOverBudget`, Budgets/Index.vue:441)
-- [ ] Overall "over" alert card on the Budgets tab: "spent X of Y — Z over"
-- [ ] Status labels: none → "No budget", ok → "On track", warning → "Near limit",
-      over → "Over budget" (check km.json)
-- [ ] Category filter on the Budgets tab
-- [ ] Export budgets for a range (CSV/XLSX: category, budget, spent, remaining,
-      status) — **[API]** no budgets export route
+- [x] Over-budget alert card, status labels (On track / Near limit / Over budget), category filter
 
-## 3. Dashboard
+## Before first run — needs you
 
-- [ ] Hide/show amounts toggle (eye icon, persisted) — `useAmountVisibility`
-- [ ] Net worth + financial health badge (cash + savings − debt; Building /
-      Debt Free / Healthy / Moderate / Attention Needed) — **[API]** or compute
-      only from API totals (never sum rows client-side)
-- [ ] Opening balance dialog (amount + start date, "from this month" / "from now")
-      and period balance — **[API]**
-- [ ] Breakdown period selector week / month / year / all (native is month only)
-- [ ] Habit heatmap card (depends on §6)
+- [ ] Supabase **Reset password** email template must include `{{ .Token }}` for the code screen
+- [ ] Sign in on a device / Expo web against the real project and walk each screen (not yet done live)
 
-## 4. Expenses
+## API ready, screen still to build
 
-- [ ] Receipt photo: upload on the form, thumbnail/preview on the row — **[API]**
-      (`receipt_url` column + multipart upload)
-- [ ] CSV import (`ExpenseImportModal`, `lib/csvImport.js`) — **[API]** bulk create
-- [ ] Quick entry: parse "coffee 2.5" into item + price (`expenseDraft.parse`)
-- [ ] Date filter presets (today / this week / this month / custom) like `DateFilter.vue`
-- [ ] Export the filtered list (CSV/XLSX) — **[API]** reports export covers periods only
+- [ ] Savings goals screen (`listSavingsGoals`, `createSavingsGoal`, `contributeToGoal` …)
+- [ ] Lender types manager (`listLenderTypes`, `createLenderType`, `updateLenderType`, `deleteLenderType`)
+- [ ] Receipt photo on the expense form and row (`uploadReceipt`, `receipt_url`)
+- [ ] Net worth / financial health card on the dashboard (`dashboard.financial_health`)
+- [ ] Dashboard breakdown period selector (`breakdown_period`)
+- [ ] Budget export button (`exportBudgetRange` + `shareCsv`)
 
-## 5. Income
+## Not started
 
-- [ ] Income sources: confirm rename "also update past income" option is offered
-- [ ] Borrowing receipts listed as income (`incomes.borrowing_id`) — **[API]**
-- [ ] Export income list — **[API]**
-
-## 6. Features missing entirely — all **[API]**
-
-- [ ] **Notes** + note types (list, form, type picker, details sheet)
-- [ ] **Habits** (list, form, detail, daily check-in, reminder time, heatmap)
-- [ ] **Savings goals** (create/edit/delete goal, contribute to goal)
-- [ ] **Lender types** management (custom types, rename/delete defaults,
-      colour + icon) — native has the fixed five
-- [ ] **AI chat** screen (`services/aiChat.js`)
-- [ ] **Telegram**: login, notification settings, test alert, daily summary
-- [ ] **Google sign-in** (listed out of scope in DEVELOPMENT_PLAN — revisit)
-- [ ] **Security / sessions**: login history, device list (`sessionService`)
-- [ ] **CMS pages** (`/p/:slug`) and admin page editor
-- [ ] **Admin user permissions** editor (per-user overrides) + user detail /
-      deactivate status (`UserPermissions.vue`, `UserStatusDialog.vue`)
-- [ ] **Category detail** screen (expenses in a category, `Categories/Show.vue`)
-- [ ] **Delete account** (`DeleteUserForm.vue`)
-
-## 7. Release (carried from DEVELOPMENT_PLAN Phase 9–10)
-
-- [ ] Safe areas / keyboard check on a real phone
-- [ ] JDK or EAS build, icons + splash, release APK/AAB
-
----
-
-### Suggested order
-1. §1 permissions (correctness, no API work)
-2. §2 budget banner/labels/filter, §3 amount toggle + breakdown period, §4 quick entry + date presets
-3. Backend routes, then §4 receipts/import, §6 savings goals & lender types
-4. Notes, habits, chat, telegram
+- [ ] Hide / show amounts toggle on the dashboard
+- [ ] Quick entry ("coffee 2.5" → item + price)
+- [ ] Date filter presets on expenses
+- [ ] Notes + note types, habits + check-ins, AI chat, Telegram, login history (services exist in `src/backend/services`)
+- [ ] Safe areas / keyboard on a real phone; JDK or EAS build; icons, splash, release

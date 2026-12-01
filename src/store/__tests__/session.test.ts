@@ -2,6 +2,17 @@ import type { User } from '@/types/api';
 
 import { needsEmailVerification, useSessionStore } from '../session';
 
+jest.mock('@/backend/lib/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: jest.fn(async () => ({ data: { session: null } })),
+      onAuthStateChange: jest.fn(),
+      signOut: jest.fn(async () => ({})),
+    },
+  },
+}));
+jest.mock('@/backend/services/expenseSummary', () => ({ expenseSummaryService: { invalidate: jest.fn() } }));
+
 function user(overrides: Partial<User> = {}): User {
   return {
     uuid: 'u-1',

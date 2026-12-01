@@ -6,7 +6,7 @@ import { validationError } from '../client';
 import { toUsd } from '../currency';
 import { money, ymOf } from '../map';
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 
 async function month(m: Ym): Promise<Row> {
   return svc.savings.forMonth(m, { page: 1, perPage: 100 });

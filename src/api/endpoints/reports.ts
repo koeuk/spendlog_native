@@ -8,7 +8,7 @@ import type { Expense, Granularity, Report, ReportBucket } from '@/types/api';
 
 import { money, paginated } from '../map';
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 
 export interface ReportParams {
   period: Granularity;

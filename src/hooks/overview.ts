@@ -52,6 +52,7 @@ export function useActivityEntry(uuid: string): ActivityEntry | null {
   }, [uuid]);
 }
 
-export function useFaqs() {
-  return useQuery({ queryKey: keys.faqs, queryFn: listFaqs, staleTime: 5 * 60_000 });
+/** Published entries; `includeDrafts` for the editor (RLS still hides drafts from others). */
+export function useFaqs(includeDrafts = false) {
+  return useQuery({ queryKey: [...keys.faqs, includeDrafts ? 'all' : 'published'], queryFn: () => listFaqs(includeDrafts), staleTime: 5 * 60_000 });
 }

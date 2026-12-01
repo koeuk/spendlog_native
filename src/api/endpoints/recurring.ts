@@ -7,7 +7,7 @@ import { validationError } from '../client';
 import { toUsd } from '../currency';
 import { mapCategory, money } from '../map';
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 
 function mapRule(r: Row): RecurringRule {
   return {

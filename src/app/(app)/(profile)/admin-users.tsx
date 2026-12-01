@@ -4,7 +4,6 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'r
 
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
-import { Fab } from '@/components/Fab';
 import { Header } from '@/components/Header';
 import { ListRow } from '@/components/ListRow';
 import { Screen } from '@/components/Screen';
@@ -66,7 +65,6 @@ export default function AdminUsersScreen() {
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={theme.accent} style={styles.footer} /> : <View style={styles.footer} />}
         />
       </Screen>
-      <Fab onPress={() => open(null)} accessibilityLabel={t('Add user')} />
     </>
   );
 }

@@ -5,7 +5,7 @@ import type { Budget, BudgetLine, BudgetSummary, Currency, Ym } from '@/types/ap
 import { toUsd } from '../currency';
 import { mapCategory, money, moneyOrNull, ymOf } from '../map';
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 
 function line(row: Row): BudgetLine {
   return {

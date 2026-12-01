@@ -6,7 +6,7 @@
  * adapters in `src/api/endpoints` own the real types; this barrel just lets
  * them call in without fighting that inference.
  */
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 import { activityService } from './services/activity';
 import { borrowingsService } from './services/borrowings';
 import { budgetsService } from './services/budgets';

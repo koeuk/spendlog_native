@@ -8,7 +8,7 @@ import { mapExpense, money } from '../map';
 import { mapBudgetSummary } from './budgets';
 import { getSavingsSummary } from './savings';
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
 
 export interface DashboardParams {
   budget_month?: Ym;
