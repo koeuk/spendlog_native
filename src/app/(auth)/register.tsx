@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { register } from '@/api/endpoints/auth';
@@ -29,7 +29,9 @@ export default function RegisterScreen() {
           password_confirmation: form.values.password_confirmation,
           device_name: deviceName(),
         });
-        await signIn(auth);
+        // With email confirmation on there is no session yet: enter the mailed code first.
+        if ('pendingEmail' in auth) router.replace({ pathname: '/confirm-email', params: { email: auth.pendingEmail } } as unknown as Href);
+        else await signIn(auth);
       },
       () => ({
         name: form.values.name.trim() ? undefined : t('Enter your name.'),

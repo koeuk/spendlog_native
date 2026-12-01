@@ -25,7 +25,8 @@ export type CategoryColor =
 export type BudgetStatus = 'ok' | 'warning' | 'over' | 'none';
 export type SavingsStatus = 'ok' | 'close' | 'met';
 export type SavingsEntryType = 'deposit' | 'withdraw';
-export type LenderType = 'friend' | 'family' | 'bank' | 'employer' | 'other';
+/** Built-in keys (`bank`, `mfi`, `family`, `friend`, `colleague`, `other`) or a custom type's name. */
+export type LenderType = string;
 export type RecurringKind = 'expense' | 'income';
 export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type Granularity = 'week' | 'month' | 'year' | 'all';
@@ -228,6 +229,8 @@ export interface Income {
   received_on: Ymd;
   recurring: boolean;
   note: string | null;
+  /** Set when this income is the cash received from a borrowing. */
+  borrowing_uuid?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -324,6 +327,7 @@ export interface Borrowing {
   uuid: string;
   lender: string;
   lender_type: LenderType;
+  lender_type_label?: string;
   amount: Money;
   repaid: Money;
   remaining: Money;
@@ -352,7 +356,18 @@ export interface BorrowingSummary {
 
 export interface LenderOptions {
   lenders: string[];
-  types: { value: LenderType; label: string }[];
+  types: LenderTypeOption[];
+}
+
+export interface LenderTypeOption {
+  /** Built-in key or custom id. */
+  id: string;
+  value: LenderType;
+  label: string;
+  /** One of the six built-ins (renamable, removable per account). */
+  default: boolean;
+  color: CategoryColor | string;
+  icon: string | null;
 }
 
 export interface ReportBucket {

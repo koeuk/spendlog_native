@@ -12,13 +12,19 @@ import { IconDisc } from './IconDisc';
 import { ProgressBar } from './ProgressBar';
 import { Txt } from './Txt';
 
-export const LENDER_ICONS: Record<LenderType, LucideIcon> = {
+export const LENDER_ICONS: Record<string, LucideIcon> = {
   friend: Handshake,
   family: Users,
   bank: Building2,
+  mfi: Building2,
+  colleague: Briefcase,
   employer: Briefcase,
   other: Handshake,
 };
+
+export function lenderIcon(type: LenderType): LucideIcon {
+  return LENDER_ICONS[type] ?? Handshake;
+}
 
 interface BorrowingRowProps {
   borrowing: Borrowing;
@@ -47,7 +53,7 @@ export function BorrowingRow({ borrowing, onPress, divider = false }: BorrowingR
       onPress={onPress}
       style={({ pressed }) => [styles.row, divider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline }, pressed && { opacity: 0.7 }]}>
       <View style={styles.top}>
-        <IconDisc icon={borrowing.settled ? CircleCheck : LENDER_ICONS[borrowing.lender_type]} color={tint} />
+        <IconDisc icon={borrowing.settled ? CircleCheck : lenderIcon(borrowing.lender_type)} color={tint} />
         <View style={styles.body}>
           <Txt weight="medium" numberOfLines={1}>
             {borrowing.lender}

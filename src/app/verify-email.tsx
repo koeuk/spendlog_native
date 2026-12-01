@@ -59,7 +59,7 @@ export default function VerifyEmailScreen() {
     setNotice(undefined);
     await form.submit(
       async () => {
-        const response = await verifyEmail(code);
+        const response = await verifyEmail(code, user?.email);
         toast(t(response.message), 'success');
         setUser(response.user);
       },
@@ -73,7 +73,7 @@ export default function VerifyEmailScreen() {
     setNotice(undefined);
     form.setErrors({});
     try {
-      const response = await resendVerificationCode();
+      const response = await resendVerificationCode(user?.email);
       setNotice(t(response.message));
       const sentAt = Date.now();
       setNow(sentAt);
