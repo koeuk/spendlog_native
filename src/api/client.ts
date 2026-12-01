@@ -1,43 +1,45 @@
-import axios, { isAxiosError } from "axios";
-
-import { API_BASE_URL } from "./env";
+import { supabase } from "@/backend/lib/supabase";
 
 /**
- * Endpoints reachable without a token. A `401` from one of these says nothing
- * about a stored session, so it must not sign anyone out.
+ * Error plumbing for a Supabase backend.
+ *
+ * The app used to talk to a Laravel API; screens still speak its vocabulary
+ * (`422` field errors, `401` dead session, `403` forbidden, `409` conflict).
+ * Adapters throw `ApiError` in that shape, and Supabase's own errors —
+ * PostgREST (`code` like `23505`, `42501`) and Auth (`status`) — are read into
+ * the same shape here, so every form and toast keeps working unchanged.
  */
-export const PUBLIC_PATHS = new Set([
-  "/login",
-  "/register",
-  "/forgot-password",
-  "/reset-password",
-]);
+export class ApiError extends Error {
+  status: number;
+  errors?: Record<string, string[]>;
 
-let token: string | null = null;
-let locale = "en";
+  constructor(message: string, status = 400, errors?: Record<string, string[]>) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.errors = errors;
+  }
+}
+
+/** A `422` with one message on one field, the way a form wants it. */
+export function validationError(field: string, message: string): ApiError {
+  return new ApiError(message, 422, { [field]: [message] });
+}
+
 const unauthorizedListeners = new Set<() => void>();
 
-export function setAuthToken(next: string | null): void {
-  token = next;
+/** No bearer to hold any more: Supabase keeps its own session. Kept as a no-op for callers. */
+export function setAuthToken(_next: string | null): void {}
+
+export async function getAuthToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
 }
 
-export function getAuthToken(): string | null {
-  return token;
-}
+/** Translatable JSON columns are read client-side in the current locale (see backend/lib/i18n). */
+export function setApiLocale(_next: string): void {}
 
-/** Translatable columns come back in this language; read per request. */
-export function setApiLocale(next: string): void {
-  locale = next;
-}
-
-/**
- * Fires when the server rejects the stored token: revoked from the web's token
- * list, or expired. The session store listens and drops the session so the
- * router returns to login instead of leaving every screen on "Unauthenticated."
- *
- * Only `401` counts. A bad password is a `422` and a missing token ability is a
- * `403`; neither means the session is dead.
- */
+/** Fires when the Supabase session ends on its own (refresh token revoked or expired). */
 export function onUnauthorized(listener: () => void): () => void {
   unauthorizedListeners.add(listener);
   return () => {
@@ -45,36 +47,9 @@ export function onUnauthorized(listener: () => void): () => void {
   };
 }
 
-// eslint-disable-next-line import/no-named-as-default-member -- axios.create is the documented factory
-export const api = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 20_000,
-  headers: { Accept: "application/json" },
-});
-
-api.interceptors.request.use((config) => {
-  if (token) config.headers.set("Authorization", `Bearer ${token}`);
-  config.headers.set("Accept-Language", locale);
-  return config;
-});
-
-api.interceptors.response.use(undefined, (error: unknown) => {
-  if (__DEV__ && isAxiosError(error)) {
-    console.warn(
-      `[API Error] ${error.config?.method?.toUpperCase()} ${error.config?.baseURL ?? ""}${error.config?.url ?? ""} ->`,
-      error.message,
-      error.code,
-    );
-  }
-  if (isAxiosError(error) && error.response?.status === 401) {
-    const path = (error.config?.url ?? "").replace(/\?.*$/, "");
-    if (!PUBLIC_PATHS.has(path)) {
-      token = null;
-      for (const listener of unauthorizedListeners) listener();
-    }
-  }
-  return Promise.reject(error);
-});
+export function emitUnauthorized(): void {
+  for (const listener of unauthorizedListeners) listener();
+}
 
 export interface ApiErrorBody {
   message?: string;
@@ -82,41 +57,83 @@ export interface ApiErrorBody {
 }
 
 export const GENERIC_ERROR_MESSAGE = "Something went wrong.";
-export const NETWORK_ERROR_MESSAGE =
-  "Cannot reach the server. Check your connection.";
+export const NETWORK_ERROR_MESSAGE = "Cannot reach the server. Check your connection.";
+
+interface SupabaseLikeError {
+  message?: string;
+  code?: string;
+  status?: number;
+  details?: string;
+  name?: string;
+}
+
+function asObject(error: unknown): SupabaseLikeError | null {
+  return error && typeof error === "object" ? (error as SupabaseLikeError) : null;
+}
+
+/** PostgREST / Postgres codes read as the HTTP status the screens expect. */
+const CODE_STATUS: Record<string, number> = {
+  PGRST116: 404, // .single() found nothing
+  "42501": 403, // RLS / permission denied
+  "23505": 409, // unique violation
+  "23503": 409, // still referenced
+  "23514": 422, // check constraint
+  "22P02": 422, // invalid input syntax
+  P0001: 422, // raise exception in a trigger / RPC
+};
 
 export function errorStatus(error: unknown): number | null {
-  return isAxiosError(error) ? (error.response?.status ?? null) : null;
+  if (error instanceof ApiError) return error.status;
+  const e = asObject(error);
+  if (!e) return null;
+  if (typeof e.status === "number" && e.status > 0) return e.status;
+  if (e.code && CODE_STATUS[e.code]) return CODE_STATUS[e.code];
+  return null;
 }
 
 export function errorBody(error: unknown): ApiErrorBody | null {
-  if (!isAxiosError(error)) return null;
-  const data: unknown = error.response?.data;
-  return data && typeof data === "object" ? (data as ApiErrorBody) : null;
+  if (error instanceof ApiError) return { message: error.message, errors: error.errors };
+  const e = asObject(error);
+  return e?.message ? { message: e.message } : null;
 }
 
 export function isNetworkError(error: unknown): boolean {
-  return isAxiosError(error) && !error.response;
+  const e = asObject(error);
+  if (!e) return false;
+  if (e.name === "AuthRetryableFetchError") return true;
+  return /network request failed|failed to fetch|load failed|networkerror/i.test(e.message ?? "");
+}
+
+/** Raw database wording a person should never read, mapped to a plain sentence. */
+function friendly(error: unknown): string | null {
+  const e = asObject(error);
+  switch (e?.code) {
+    case "42501":
+      return "You do not have permission to do that.";
+    case "23505":
+      return "That already exists.";
+    case "23503":
+      return "It is still in use and cannot be removed.";
+    case "PGRST116":
+      return "Not found.";
+    default:
+      return null;
+  }
 }
 
 /**
- * The first human-readable message out of a Laravel error payload: validation
- * errors first, then the top-level message, then a fallback. The fixed strings
- * are English keys so `t()` can translate them; server text passes through.
+ * The first human-readable message: field errors first, then the message,
+ * then a fallback. Fixed strings are English keys so `t()` can translate them.
  */
-export function apiErrorMessage(
-  error: unknown,
-  fallback = GENERIC_ERROR_MESSAGE,
-): string {
+export function apiErrorMessage(error: unknown, fallback = GENERIC_ERROR_MESSAGE): string {
+  if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
   const body = errorBody(error);
   if (body?.errors) {
     for (const messages of Object.values(body.errors)) {
       if (messages?.length) return messages[0];
     }
   }
-  if (body?.message) return body.message;
-  if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
-  return fallback;
+  return friendly(error) ?? body?.message ?? fallback;
 }
 
 /** `422` errors keyed by field, first message each, for a form to display inline. */

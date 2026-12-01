@@ -16,7 +16,7 @@ import { useDeleteExpense, useSaveExpense } from "@/hooks/expenses";
 import { useForm } from "@/hooks/useForm";
 import { useMoneySettings } from "@/hooks/useMoneySettings";
 import { useT } from "@/i18n";
-import { useSessionStore } from "@/store/session";
+import { useCan } from "@/store/permissions";
 import { toast } from "@/store/toast";
 import type { Currency, Expense } from "@/types/api";
 import { confirm } from "@/utils/confirm";
@@ -39,7 +39,8 @@ interface ExpenseFormProps {
 export function ExpenseForm({ title, expense, onDone }: ExpenseFormProps) {
   const t = useT();
   const money = useMoneySettings();
-  const isAdmin = useSessionStore((state) => state.user?.is_admin ?? false);
+  // AUDIT #2: adding a category while logging follows `categories.create`, not the admin role.
+  const canCreateCategory = useCan('categories.create');
   const { data: categories = [] } = useCategories();
   const save = useSaveExpense();
   const remove = useDeleteExpense();
@@ -187,7 +188,7 @@ export function ExpenseForm({ title, expense, onDone }: ExpenseFormProps) {
               ),
             }))}
             footer={
-              isAdmin ? (
+              canCreateCategory ? (
                 <PillButton
                   label={t("New category")}
                   icon={Plus}

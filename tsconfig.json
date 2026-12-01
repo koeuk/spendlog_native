@@ -12,7 +12,9 @@
     },
     "types": [
       "jest"
-    ]
+    ],
+    "allowJs": true,
+    "checkJs": false
   },
   "include": [
     "**/*.ts",

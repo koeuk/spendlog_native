@@ -19,6 +19,7 @@ import { Txt } from '@/components/Txt';
 import { useIncomeSummary } from '@/hooks/incomes';
 import { useOpenFromMenu } from '@/hooks/useOpenFromMenu';
 import { useDashboard, useReport } from '@/hooks/overview';
+import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { SummaryControlCard } from '@/components/SummaryControlCard';
 import { ManageCardsSheet } from '@/sheets/ManageCardsSheet';
@@ -47,7 +48,7 @@ function greeting(hour: number) {
 }
 
 /** The payoff screen: how the month is going, in one scroll. */
-export default function DashboardScreen() {
+function DashboardScreen() {
   const t = useT();
   const router = useRouter();
   const openFromMenu = useOpenFromMenu();
@@ -335,3 +336,11 @@ const styles = StyleSheet.create({
   sliceAmount: { minWidth: 72, textAlign: 'right' },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });
+
+export default function GatedDashboardScreen() {
+  return (
+    <RequirePermission permission="dashboard.view" title="Dashboard" redirect>
+      <DashboardScreen />
+    </RequirePermission>
+  );
+}

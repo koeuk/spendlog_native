@@ -11,6 +11,7 @@ import { useForm } from '@/hooks/useForm';
 import { useMoneySettings } from '@/hooks/useMoneySettings';
 import { useT } from '@/i18n';
 import { useLocaleStore } from '@/store/locale';
+import { useCan } from '@/store/permissions';
 import { toast } from '@/store/toast';
 import type { BudgetLine, Currency, Ym } from '@/types/api';
 import { confirm } from '@/utils/confirm';
@@ -42,6 +43,8 @@ function BudgetForm({ month, line, monthTitle, close }: { month: Ym; line: Budge
   const save = useSetBudget();
   const remove = useDeleteBudget();
   const existing = line?.budget ?? null;
+  const canSave = useCan(existing === null ? 'budgets.create' : 'budgets.update');
+  const canDelete = useCan('budgets.delete');
   const form = useForm({
     amount: existing ?? '',
     currency: (existing ? 'USD' : money.default_currency) as Currency,
@@ -87,8 +90,8 @@ function BudgetForm({ month, line, monthTitle, close }: { month: Ym; line: Budge
         error={form.errors.amount}
         autoFocus
       />
-      <PillButton label={t('Save')} onPress={submit} loading={form.submitting} block />
-      {line?.budget_uuid ? <PillButton label={t('Remove budget')} onPress={destroy} loading={remove.isPending} variant="danger" block /> : null}
+      {canSave ? <PillButton label={t('Save')} onPress={submit} loading={form.submitting} block /> : null}
+      {line?.budget_uuid && canDelete ? <PillButton label={t('Remove budget')} onPress={destroy} loading={remove.isPending} variant="danger" block /> : null}
     </View>
   );
 }

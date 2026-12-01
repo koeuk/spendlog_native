@@ -1,10 +1,11 @@
-import { ChevronRight } from 'lucide-react-native';
+import { AlertTriangle, ChevronRight, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { Header } from '@/components/Header';
+import { Input } from '@/components/Input';
 import { MonthStepper } from '@/components/MonthStepper';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
@@ -12,8 +13,10 @@ import { useSheet } from '@/components/Sheet';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
 import { useBudgetSummary } from '@/hooks/budgets';
+import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { BudgetSheet } from '@/sheets/BudgetSheet';
+import { useCan } from '@/store/permissions';
 import { useTheme } from '@/theme/useTheme';
 import type { BudgetLine } from '@/types/api';
 import { statusColor } from '@/utils/categoryStyle';
@@ -21,7 +24,7 @@ import { currentYm } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 
 /** One `(category, month)` slot per row, plus the overall budget above them. */
-export default function BudgetsScreen() {
+function BudgetsScreen() {
   const t = useT();
   const theme = useTheme();
   const [month, setMonth] = useState(currentYm());
@@ -29,12 +32,21 @@ export default function BudgetsScreen() {
   const sheet = useSheet();
   const [target, setTarget] = useState<BudgetLine | null>(null);
 
+  const [query, setQuery] = useState('');
+  const canCreate = useCan('budgets.create');
+  const canUpdate = useCan('budgets.update');
+  const canDelete = useCan('budgets.delete');
+  /** A row opens the sheet only when there is something the account may do there. */
+  const canOpen = (budget: string | null) => (budget === null ? canCreate : canUpdate || canDelete);
+
   const open = (line: BudgetLine | null) => {
     setTarget(line);
     sheet.present();
   };
 
   const overall = summary.data?.overall;
+  const needle = query.trim().toLocaleLowerCase();
+  const lines = (summary.data?.categories ?? []).filter((line) => !needle || (line.name ?? '').toLocaleLowerCase().includes(needle));
 
   return (
     <>
@@ -56,13 +68,33 @@ export default function BudgetsScreen() {
           </Card>
         ) : summary.data && overall ? (
           <>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('Overall budget')} onPress={() => open(null)}>
+            {overall.status === 'over' && overall.budget !== null ? (
+              <Card style={[styles.alert, { borderColor: theme.errorInk }]}>
+                <AlertTriangle size={20} color={theme.errorInk} />
+                <View style={styles.rowBody}>
+                  <Txt weight="semibold" color={theme.errorInk}>
+                    {t('Over budget')}
+                  </Txt>
+                  <Txt variant="label" faint={0.7}>
+                    {t('You have spent :spent of your :budget overall budget — :over over.', {
+                      spent: formatMoney(overall.spent),
+                      budget: formatMoney(overall.budget),
+                      over: formatMoney(overall.remaining),
+                    })}
+                  </Txt>
+                </View>
+              </Card>
+            ) : null}
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Overall budget')} disabled={!canOpen(overall.budget)} onPress={() => open(null)}>
               <Card style={styles.overall}>
                 <View style={styles.rowBetween}>
                   <Txt variant="label" faint={0.6}>
                     {t('Overall budget')}
                   </Txt>
-                  <ChevronRight size={18} color={theme.faint(0.3)} />
+                  <View style={styles.rowTop}>
+                    <StatusLabel status={overall.status} />
+                    {canOpen(overall.budget) ? <ChevronRight size={18} color={theme.faint(0.3)} /> : null}
+                  </View>
                 </View>
                 {overall.budget === null ? (
                   <>
@@ -93,11 +125,26 @@ export default function BudgetsScreen() {
               <Txt variant="heading" style={styles.categoriesTitle}>
                 {t('By category')}
               </Txt>
-              {summary.data.categories.length === 0 ? (
-                <EmptyState compact title={t('No categories yet')} />
+              {summary.data.categories.length > 5 ? (
+                <Input
+                  placeholder={t('Filter categories')}
+                  value={query}
+                  onChangeText={setQuery}
+                  left={<Search size={18} color={theme.faint(0.45)} />}
+                  containerStyle={styles.filter}
+                  accessibilityLabel={t('Filter categories')}
+                />
+              ) : null}
+              {lines.length === 0 ? (
+                <EmptyState compact title={needle ? t('No matching categories') : t('No categories yet')} />
               ) : (
-                summary.data.categories.map((line, index) => (
-                  <BudgetRow key={line.uuid} line={line} divider={index < summary.data.categories.length - 1} onPress={() => open(line)} />
+                lines.map((line, index) => (
+                  <BudgetRow
+                    key={line.uuid}
+                    line={line}
+                    divider={index < lines.length - 1}
+                    onPress={canOpen(line.budget) ? () => open(line) : undefined}
+                  />
                 ))
               )}
             </Card>
@@ -109,7 +156,27 @@ export default function BudgetsScreen() {
   );
 }
 
-function BudgetRow({ line, divider, onPress }: { line: BudgetLine; divider: boolean; onPress: () => void }) {
+const STATUS_LABELS: Record<BudgetLine['status'], string> = {
+  none: 'No budget',
+  ok: 'On track',
+  warning: 'Near limit',
+  over: 'Over budget',
+};
+
+function StatusLabel({ status }: { status: BudgetLine['status'] }) {
+  const t = useT();
+  if (status === 'none') return null;
+  const color = statusColor(status);
+  return (
+    <View style={[styles.status, { backgroundColor: `${color}1F` }]}>
+      <Txt variant="label" weight="semibold" color={color}>
+        {t(STATUS_LABELS[status])}
+      </Txt>
+    </View>
+  );
+}
+
+function BudgetRow({ line, divider, onPress }: { line: BudgetLine; divider: boolean; onPress?: () => void }) {
   const t = useT();
   const theme = useTheme();
   const color = statusColor(line.status);
@@ -118,6 +185,7 @@ function BudgetRow({ line, divider, onPress }: { line: BudgetLine; divider: bool
       accessibilityRole="button"
       accessibilityLabel={line.name}
       onPress={onPress}
+      disabled={!onPress}
       style={({ pressed }) => [styles.row, divider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline }, pressed && { opacity: 0.7 }]}>
       <View style={styles.rowTop}>
         <CategoryBadge color={line.color} icon={line.icon} size={38} />
@@ -130,15 +198,20 @@ function BudgetRow({ line, divider, onPress }: { line: BudgetLine; divider: bool
           </Txt>
         </View>
         {line.budget === null ? (
-          <Txt variant="label" color={theme.accent}>
-            {t('Set')}
-          </Txt>
+          onPress ? (
+            <Txt variant="label" color={theme.accent}>
+              {t('Set')}
+            </Txt>
+          ) : null
         ) : (
-          <Txt variant="label" weight="semibold" color={line.status === 'over' ? theme.errorInk : theme.faint(0.6)}>
-            {line.percent ?? 0}%
-          </Txt>
+          <View style={styles.rowEnd}>
+            <Txt variant="label" weight="semibold" color={line.status === 'over' ? theme.errorInk : theme.faint(0.6)}>
+              {line.percent ?? 0}%
+            </Txt>
+            <StatusLabel status={line.status} />
+          </View>
         )}
-        <ChevronRight size={18} color={theme.faint(0.3)} />
+        {onPress ? <ChevronRight size={18} color={theme.faint(0.3)} /> : null}
       </View>
       {line.budget !== null ? <ProgressBar percent={line.bar_percent} color={color} height={6} /> : null}
     </Pressable>
@@ -154,4 +227,16 @@ const styles = StyleSheet.create({
   row: { paddingVertical: 12, gap: 8 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowBody: { flex: 1, gap: 2 },
+  rowEnd: { alignItems: 'flex-end', gap: 4 },
+  alert: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1 },
+  status: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  filter: { marginVertical: 8 },
 });
+
+export default function GatedBudgetsScreen() {
+  return (
+    <RequirePermission permission="budgets.view" title="Budgets">
+      <BudgetsScreen />
+    </RequirePermission>
+  );
+}

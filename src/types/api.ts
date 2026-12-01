@@ -42,6 +42,10 @@ export interface User {
   phone: string | null;
   avatar_url: string | null;
   is_admin: boolean;
+  role?: RoleName;
+  status?: UserStatus;
+  /** Granted permission names (`budgets.create` …); admins hold every one implicitly. */
+  permissions?: string[];
   /** Absent on a user cached before preferences existed; treat as all-null. */
   preferences?: UserPreferences;
   email_verified_at: string | null;
@@ -117,6 +121,8 @@ export interface Expense {
   spent_on: Ymd;
   /** Written by a recurring rule rather than typed by a person. */
   recurring: boolean;
+  /** Public URL of an attached receipt photo, or null. */
+  receipt_url?: string | null;
   category?: Category;
   /** Only while an admin lists everyone (`scope=all`). */
   owner?: { uuid: string; name: string };
@@ -159,6 +165,7 @@ export interface BreakdownSlice {
   uuid: string;
   name: string;
   color: CategoryColor;
+  icon?: string | null;
   spent: Money;
   share: number;
 }
@@ -179,11 +186,39 @@ export interface Dashboard {
   budget_month: Ym;
   breakdown: BreakdownSlice[];
   breakdown_month: Ym;
+  breakdown_period?: Granularity;
   recent: Expense[];
   income: { month: Ym; total: Money };
   /** Income minus spent for the budget month; may be negative. */
   balance: Money;
   savings: DashboardSavings;
+  /** Savings less what is still owed, with a health badge. */
+  financial_health?: FinancialHealth;
+}
+
+export type FinancialStatus = 'starting' | 'debt_free' | 'healthy' | 'stable' | 'caution';
+
+export interface FinancialHealth {
+  net_worth: Money;
+  total_savings: Money;
+  total_debt: Money;
+  overdue_count: number;
+  status: FinancialStatus;
+  status_label: string;
+  badge_color: 'blue' | 'emerald' | 'amber' | 'rose';
+}
+
+export interface SavingsGoal {
+  uuid: string;
+  name: string;
+  target_amount: Money;
+  current_amount: Money;
+  /** 0–100, capped. */
+  percent: number;
+  target_date: Ymd | null;
+  color: string;
+  icon: string;
+  created_at: string;
 }
 
 export interface Income {

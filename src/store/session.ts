@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
-import { errorStatus, isNetworkError, onUnauthorized, setAuthToken } from '@/api/client';
+import { emitUnauthorized, errorStatus, isNetworkError, onUnauthorized } from '@/api/client';
 import { logout, me } from '@/api/endpoints/auth';
 import { queryClient } from '@/api/queryClient';
+import { hydrateLocalStorage } from '@/backend/lib/storage';
+import { supabase } from '@/backend/lib/supabase';
+import { expenseSummaryService } from '@/backend/services/expenseSummary';
 import type { AuthResponse, User } from '@/types/api';
-
-import { clearToken, readToken, writeToken } from './secure';
 
 const USER_KEY = 'spendlog.user';
 
@@ -52,12 +53,12 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   user: null,
 
   async restore() {
-    const token = await readToken();
-    if (!token) {
+    await hydrateLocalStorage();
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
       set({ status: 'signed-out', user: null });
       return;
     }
-    setAuthToken(token);
     try {
       const user = await me();
       cacheUser(user);
@@ -69,8 +70,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       // response (for example frontend HTML from a wrong base URL) signs out
       // instead of putting `undefined` into the session.
       if (errorStatus(error) === 401 || !cached || !isNetworkError(error)) {
-        setAuthToken(null);
-        await clearToken();
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
         cacheUser(null);
         set({ status: 'signed-out', user: null });
       } else {
@@ -79,9 +79,8 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     }
   },
 
-  async signIn({ token, user }) {
-    setAuthToken(token);
-    await writeToken(token);
+  async signIn({ user }) {
+    // Supabase already stored its session; only the profile is cached here.
     cacheUser(user);
     set({ status: 'signed-in', user });
   },
@@ -94,9 +93,8 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         // The token may already be gone; the local session ends either way.
       }
     }
-    setAuthToken(null);
-    await clearToken();
     cacheUser(null);
+    expenseSummaryService.invalidate();
     // Another account must never see this one's cached rows.
     queryClient.clear();
     set({ status: 'signed-out', user: null });
@@ -107,6 +105,11 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     if (get().user?.uuid !== user.uuid || get().user !== user) set({ user });
   },
 }));
+
+// A session Supabase ends on its own (refresh token revoked) signs the app out too.
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT' && useSessionStore.getState().status === 'signed-in') emitUnauthorized();
+});
 
 onUnauthorized(() => {
   const session = useSessionStore.getState();

@@ -18,6 +18,7 @@ import { ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
 import { useReport } from '@/hooks/overview';
 import { useExportReport } from '@/hooks/useExportReport';
+import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { toast } from '@/store/toast';
 import { useTheme } from '@/theme/useTheme';
@@ -31,14 +32,11 @@ const PERIODS: { value: Granularity; label: string }[] = [
   { value: 'all', label: 'All' },
 ];
 
-const FORMATS: { value: ExportFormat; label: string }[] = [
-  { value: 'pdf', label: 'PDF' },
-  { value: 'xlsx', label: 'Excel' },
-  { value: 'csv', label: 'CSV' },
-];
+// Built on the device now that there is no server to render PDF / Excel.
+const FORMATS: { value: ExportFormat; label: string }[] = [{ value: 'csv', label: 'CSV' }];
 
 /** Where the money went over a period, compared against the period before. */
-export default function ReportsScreen() {
+function ReportsScreen() {
   const t = useT();
   const theme = useTheme();
   const router = useRouter();
@@ -258,3 +256,11 @@ const styles = StyleSheet.create({
   formats: { gap: 10 },
   exporting: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
 });
+
+export default function GatedReportsScreen() {
+  return (
+    <RequirePermission permission="reports.view" title="Reports">
+      <ReportsScreen />
+    </RequirePermission>
+  );
+}

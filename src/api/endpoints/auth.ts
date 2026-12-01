@@ -1,29 +1,52 @@
-import type { AuthResponse, User } from '@/types/api';
+import { normalizePermissions } from '@/backend/lib/permissions';
+import { supabase } from '@/backend/lib/supabase';
+import { sessionService } from '@/backend/services/sessionService';
+import type { AuthResponse, Currency, RoleName, User, UserStatus } from '@/types/api';
 
-import { api } from '../client';
+import { ApiError, validationError } from '../client';
 
-function isUser(value: unknown): value is User {
-  if (!value || typeof value !== 'object') return false;
-  const user = value as Partial<User>;
-  return typeof user.uuid === 'string' && typeof user.email === 'string';
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const PROFILE_COLUMNS =
+  'id, name, username, email, phone, avatar_path, role, permissions, status, preferred_currency, button_color, body_color, created_at';
+
+export function mapUser(row: Row, authUser?: { email?: string | null; email_confirmed_at?: string | null; created_at?: string } | null): User {
+  const role = (row.role ?? 'user') as RoleName;
+  const status = (row.status ?? 'active') as UserStatus;
+  return {
+    uuid: row.id,
+    name: row.name ?? '',
+    username: row.username ?? null,
+    email: row.email ?? authUser?.email ?? '',
+    phone: row.phone ?? null,
+    avatar_url: row.avatar_path ?? null,
+    is_admin: status === 'active' && (role === 'admin' || role === 'super_admin'),
+    role,
+    status,
+    permissions: normalizePermissions(row.permissions ?? []),
+    preferences: {
+      currency: (row.preferred_currency as Currency) ?? null,
+      button_color: row.button_color ?? null,
+      body_color: row.body_color ?? null,
+    },
+    // Supabase refuses sign-in until the email is confirmed, so a signed-in account is confirmed.
+    email_verified_at: authUser ? (authUser.email_confirmed_at ?? null) : (row.created_at ?? null),
+    created_at: row.created_at ?? authUser?.created_at ?? '',
+  };
 }
 
-function isAuthResponse(value: unknown): value is AuthResponse {
-  if (!value || typeof value !== 'object') return false;
-  const auth = value as Partial<AuthResponse>;
-  return typeof auth.token === 'string' && isUser(auth.user);
-}
-
-function invalidApiResponse(endpoint: string): Error {
-  return new Error(`Invalid response from ${endpoint}. Check EXPO_PUBLIC_API_URL and the backend type.`);
+async function profileFor(userId: string): Promise<Row> {
+  const { data, error } = await supabase.from('users').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new ApiError('Your account profile is missing. Contact an administrator.', 401);
+  return data;
 }
 
 export interface LoginPayload {
-  /** The account's email or username; the server resolves on the `@`. */
+  /** The account's email or username; a username is resolved to its email first. */
   email: string;
   password: string;
-  device_name: string;
-  abilities?: string[];
+  device_name?: string;
 }
 
 export interface RegisterPayload {
@@ -31,31 +54,61 @@ export interface RegisterPayload {
   email: string;
   password: string;
   password_confirmation: string;
-  device_name: string;
+  device_name?: string;
+}
+
+async function resolveEmail(identifier: string): Promise<string> {
+  const value = identifier.trim();
+  if (!value || value.includes('@')) return value;
+  const { data } = await supabase.rpc('get_email_by_username', { p_username: value });
+  return typeof data === 'string' && data ? data : value;
 }
 
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
-  const { data } = await api.post<unknown>('/login', payload);
-  if (!isAuthResponse(data)) throw invalidApiResponse('/login');
-  return data;
+  const email = await resolveEmail(payload.email);
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: payload.password });
+  if (error) {
+    if (/confirm/i.test(error.message)) throw validationError('email', 'Confirm your email before signing in.');
+    // Same message for a wrong password and an unknown account.
+    throw validationError('email', 'These credentials do not match our records.');
+  }
+  const profile = await profileFor(data.user.id);
+  if (profile.status && profile.status !== 'active') {
+    await supabase.auth.signOut({ scope: 'local' });
+    throw validationError('email', 'This account is not active.');
+  }
+  sessionService.record(data.user.id, { signInAt: data.user.last_sign_in_at }).catch(() => {});
+  return { token: data.session.access_token, user: mapUser(profile, data.user) };
 }
 
-export async function register(payload: RegisterPayload): Promise<AuthResponse> {
-  const { data } = await api.post<unknown>('/register', payload);
-  if (!isAuthResponse(data)) throw invalidApiResponse('/register');
-  return data;
+/**
+ * Creates the account. With email confirmation on, Supabase returns no
+ * session: the caller then shows the six-digit code screen.
+ */
+export async function register(payload: RegisterPayload): Promise<AuthResponse | { pendingEmail: string }> {
+  if (payload.password !== payload.password_confirmation) {
+    throw validationError('password', 'The password field confirmation does not match.');
+  }
+  const { data, error } = await supabase.auth.signUp({
+    email: payload.email.trim(),
+    password: payload.password,
+    options: { data: { name: payload.name.trim() } },
+  });
+  if (error) throw validationError('email', error.message);
+  if (!data.session || !data.user) return { pendingEmail: payload.email.trim() };
+  const profile = await profileFor(data.user.id);
+  return { token: data.session.access_token, user: mapUser(profile, data.user) };
 }
 
 export async function me(): Promise<User> {
-  const { data } = await api.get<unknown>('/me');
-  const user = data && typeof data === 'object' && 'data' in data ? data.data : undefined;
-  if (!isUser(user)) throw invalidApiResponse('/me');
-  return user;
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) throw new ApiError('Unauthenticated.', 401);
+  const profile = await profileFor(data.user.id);
+  return mapUser(profile, data.user);
 }
 
-/** Revokes only the calling token; other devices stay signed in. */
 export async function logout(): Promise<void> {
-  await api.post('/logout');
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 export interface VerifyEmailResponse {
@@ -63,20 +116,30 @@ export interface VerifyEmailResponse {
   user: User;
 }
 
-/** Confirms the account's email with the six-digit code the server mailed. */
-export async function verifyEmail(code: string): Promise<VerifyEmailResponse> {
-  const { data } = await api.post<VerifyEmailResponse>('/email/verify', { code });
-  return data;
+/** Confirms the sign-up with the six-digit code from the confirmation email. */
+export async function verifyEmail(code: string, email?: string): Promise<VerifyEmailResponse> {
+  const address = email ?? (await supabase.auth.getUser()).data.user?.email ?? '';
+  const { data, error } = await supabase.auth.verifyOtp({ email: address, token: code.trim(), type: 'signup' });
+  if (error || !data.user) throw validationError('code', 'That code is invalid or has expired.');
+  const profile = await profileFor(data.user.id);
+  return { message: 'Email verified.', user: mapUser(profile, data.user) };
 }
 
-/** Mails a fresh code; the server refuses a second one within 60 seconds. */
-export async function resendVerificationCode(): Promise<{ message: string }> {
-  const { data } = await api.post<{ message: string }>('/email/verification-notification');
-  return data;
+export async function resendVerificationCode(email?: string): Promise<{ message: string }> {
+  const address = email ?? (await supabase.auth.getUser()).data.user?.email ?? '';
+  const { error } = await supabase.auth.resend({ type: 'signup', email: address });
+  if (error) throw validationError('code', error.message);
+  return { message: 'A new code has been sent.' };
 }
 
-export async function forgotPassword(email: string): Promise<void> {
-  await api.post('/forgot-password', { email });
+/**
+ * Mails a recovery code. The Supabase "Reset password" email template must
+ * include `{{ .Token }}` for the native code screen to work.
+ */
+export async function forgotPassword(identifier: string): Promise<void> {
+  const email = await resolveEmail(identifier);
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  if (error) throw validationError('email', error.message);
 }
 
 export interface ResetPasswordPayload {
@@ -86,6 +149,15 @@ export interface ResetPasswordPayload {
   password_confirmation: string;
 }
 
+/** Trades the recovery code for a session, sets the new password, then signs out again. */
 export async function resetPassword(payload: ResetPasswordPayload): Promise<void> {
-  await api.post('/reset-password', payload);
+  if (payload.password !== payload.password_confirmation) {
+    throw validationError('password', 'The password field confirmation does not match.');
+  }
+  const email = await resolveEmail(payload.email);
+  const { error } = await supabase.auth.verifyOtp({ email, token: payload.code.trim(), type: 'recovery' });
+  if (error) throw validationError('code', 'That code is invalid or has expired.');
+  const update = await supabase.auth.updateUser({ password: payload.password });
+  if (update.error) throw validationError('password', update.error.message);
+  await supabase.auth.signOut({ scope: 'local' });
 }

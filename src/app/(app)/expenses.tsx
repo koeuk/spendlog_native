@@ -17,6 +17,7 @@ import { Txt } from '@/components/Txt';
 import { useTabBarInset } from '@/components/TabBar';
 import { useDeleteExpense, useExpenses } from '@/hooks/expenses';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { DEFAULT_EXPENSE_FILTERS, ExpenseFilterSheet, hasExpenseFilters, type ExpenseListFilters } from '@/sheets/ExpenseFilterSheet';
 import { useLocaleStore } from '@/store/locale';
@@ -44,7 +45,7 @@ function groupByDay(expenses: Expense[]): DayGroup[] {
 }
 
 /** Every expense, newest first, grouped by day, searchable and filterable. */
-export default function ExpensesScreen() {
+function ExpensesScreen() {
   const t = useT();
   const theme = useTheme();
   const tabBarInset = useTabBarInset();
@@ -175,3 +176,11 @@ const styles = StyleSheet.create({
   skeletons: { gap: 14 },
   footer: { paddingVertical: 16 },
 });
+
+export default function GatedExpensesScreen() {
+  return (
+    <RequirePermission permission="expenses.view" title="Expenses">
+      <ExpensesScreen />
+    </RequirePermission>
+  );
+}

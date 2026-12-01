@@ -8,6 +8,7 @@ import { Txt } from '@/components/Txt';
 import { useOpenFromMenu, type MenuBranch } from '@/hooks/useOpenFromMenu';
 import { useT } from '@/i18n';
 import { LOCALES, useLocaleStore } from '@/store/locale';
+import { userCan, type Permission } from '@/store/permissions';
 import { useSessionStore } from '@/store/session';
 import { useThemeStore } from '@/store/theme';
 import { useTheme } from '@/theme/useTheme';
@@ -18,18 +19,19 @@ interface Entry {
   branch: MenuBranch;
   screen: string;
   admin?: boolean;
+  permission?: Permission;
 }
 
 const ENTRIES: Entry[] = [
-  { icon: PiggyBank, label: 'Savings', branch: '(dashboard)', screen: 'savings' },
-  { icon: Banknote, label: 'Income', branch: '(dashboard)', screen: 'income' },
-  { icon: Repeat, label: 'Recurring', branch: '(dashboard)', screen: 'recurring' },
-  { icon: Handshake, label: 'Borrowing', branch: '(dashboard)', screen: 'borrowings/index' },
-  { icon: Tags, label: 'Categories', branch: '(profile)', screen: 'categories' },
-  { icon: Tag, label: 'Sources', branch: '(profile)', screen: 'income-sources' },
+  { icon: PiggyBank, label: 'Savings', branch: '(dashboard)', screen: 'savings', permission: 'savings.view' },
+  { icon: Banknote, label: 'Income', branch: '(dashboard)', screen: 'income', permission: 'incomes.view' },
+  { icon: Repeat, label: 'Recurring', branch: '(dashboard)', screen: 'recurring', permission: 'expenses.view' },
+  { icon: Handshake, label: 'Borrowing', branch: '(dashboard)', screen: 'borrowings/index', permission: 'borrowings.view' },
+  { icon: Tags, label: 'Categories', branch: '(profile)', screen: 'categories', permission: 'categories.view' },
+  { icon: Tag, label: 'Sources', branch: '(profile)', screen: 'income-sources', permission: 'incomes.view' },
   { icon: History, label: 'Activity log', branch: '(profile)', screen: 'activity/index' },
   { icon: Settings, label: 'Settings', branch: '(profile)', screen: 'settings' },
-  { icon: Users, label: 'Users', branch: '(profile)', screen: 'admin-users', admin: true },
+  { icon: Users, label: 'Users', branch: '(profile)', screen: 'admin-users', admin: true, permission: 'settings.manage' },
 ];
 
 /**
@@ -41,11 +43,11 @@ export function MenuSheet({ sheetRef }: { sheetRef: SheetRef }) {
   const t = useT();
   const theme = useTheme();
   const open = useOpenFromMenu();
-  const isAdmin = useSessionStore((state) => state.user?.is_admin ?? false);
+  const user = useSessionStore((state) => state.user);
   const setMode = useThemeStore((state) => state.setMode);
   const locale = useLocaleStore((state) => state.locale);
   const setLocale = useLocaleStore((state) => state.setLocale);
-  const rows = ENTRIES.filter((entry) => isAdmin || !entry.admin);
+  const rows = ENTRIES.filter((entry) => (entry.permission ? userCan(user, entry.permission) : !entry.admin || !!user?.is_admin));
 
   return (
     <Sheet sheetRef={sheetRef} title={t('Menu')}>

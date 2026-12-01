@@ -1,6 +1,8 @@
+import { svc } from '@/backend';
 import type { Category, CategoryColor } from '@/types/api';
 
-import { api } from '../client';
+import { ApiError } from '../client';
+import { mapCategory } from '../map';
 
 export interface CategoryFilters {
   name?: string;
@@ -10,14 +12,13 @@ export interface CategoryFilters {
 }
 
 export async function listCategories(filters: CategoryFilters = {}): Promise<Category[]> {
-  const { data } = await api.get<{ data: Category[] }>('/categories', {
-    params: {
-      'filter[name]': filters.name || undefined,
-      'filter[color]': filters.color,
-      sort: filters.sort,
-    },
-  });
-  return data.data;
+  const [rows, counts] = await Promise.all([svc.categories.list(), svc.categories.getExpenseCounts()]);
+  let list = (rows as Record<string, unknown>[]).map((row) => mapCategory({ ...row, expenses_count: (counts as Record<string, number>)[row.id as string] ?? 0 })!);
+  const needle = filters.name?.trim().toLocaleLowerCase();
+  if (needle) list = list.filter((c) => c.name.toLocaleLowerCase().includes(needle));
+  if (filters.color) list = list.filter((c) => c.color === filters.color);
+  list.sort((a, b) => (filters.sort === 'expenses' ? (b.expenses_count ?? 0) - (a.expenses_count ?? 0) : a.name.localeCompare(b.name)));
+  return list;
 }
 
 export interface CategoryPayload {
@@ -27,16 +28,19 @@ export interface CategoryPayload {
 }
 
 export async function createCategory(payload: CategoryPayload): Promise<Category> {
-  const { data } = await api.post<{ data: Category }>('/categories', payload);
-  return data.data;
+  return mapCategory(await svc.categories.create({ name: payload.name.trim(), color: payload.color, icon: payload.icon }))!;
 }
 
 export async function updateCategory(uuid: string, payload: CategoryPayload): Promise<Category> {
-  const { data } = await api.patch<{ data: Category }>(`/categories/${uuid}`, payload);
-  return data.data;
+  return mapCategory(await svc.categories.update(uuid, { name: payload.name.trim(), color: payload.color, icon: payload.icon }))!;
 }
 
-/** `409` when expenses or budgets still reference it. */
+/** `409` when expenses still reference it. */
 export async function deleteCategory(uuid: string): Promise<void> {
-  await api.delete(`/categories/${uuid}`);
+  try {
+    await svc.categories.delete(uuid);
+  } catch (error) {
+    if ((error as { inUse?: boolean }).inUse) throw new ApiError('This category is still in use and cannot be deleted.', 409);
+    throw error;
+  }
 }
