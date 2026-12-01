@@ -77,7 +77,7 @@ const MENU_ROUTE = '(profile)';
  * Menu entries whose screens live in the Home stack, so the dashboard cards can
  * push them in place. Showing one of them lights the Menu tab, not Home.
  */
-const MENU_SCREENS = ['savings', 'income', 'recurring', 'borrowings'];
+const MENU_SCREENS = ['savings', 'income', 'recurring', 'borrowings', 'habits', 'notes', 'chat'];
 
 const SLOTS = DESTINATIONS.length + 1;
 const PADDING = 5;

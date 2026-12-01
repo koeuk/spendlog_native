@@ -1,3 +1,7 @@
+import * as Device from 'expo-device';
+import { Platform } from 'react-native';
+
+import { deviceName } from '@/utils/device';
 import { supabase } from '@/backend/lib/supabase';
 import { paginationParams, paginationMeta } from '@/backend/lib/pagination';
 
@@ -292,8 +296,15 @@ export const sessionService = {
                     return null;
                 }
 
-                const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-                const device_info = parseUserAgent(ua);
+                // Native (diverges from the web copy): there is no user agent, so describe the device itself.
+                const device_info = Platform.OS === 'web'
+                    ? parseUserAgent(typeof navigator !== 'undefined' ? navigator.userAgent : '')
+                    : {
+                        browser: 'SpendLog app',
+                        os: `${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${Device.osVersion ?? ''}`.trim(),
+                        device_type: Device.deviceType === Device.DeviceType.TABLET ? 'tablet' : 'mobile',
+                        device_name: Device.modelName ?? deviceName(),
+                    };
 
                 if (!validateDeviceInfo(device_info)) {
                     console.warn('Invalid device_info structure, aborting session record');

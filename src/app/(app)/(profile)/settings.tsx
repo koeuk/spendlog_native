@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Camera, CircleHelp, Coins, Contrast, FileQuestion, KeyRound, Languages, LogOut, Lightbulb, Palette, Sparkles, Trash2, Users, Wallet } from 'lucide-react-native';
+import { Camera, CircleHelp, Send, ShieldCheck, Coins, Contrast, FileQuestion, KeyRound, Languages, LogOut, Lightbulb, Palette, Sparkles, Trash2, Users, Wallet } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { apiErrorMessage } from '@/api/client';
@@ -124,6 +124,8 @@ export default function SettingsScreen() {
 
         <SettingsGroup title={t('Account')}>
           <ListRow leading={icon(KeyRound)} title={t('Change password')} chevron divider onPress={passwordSheet.present} />
+          <ListRow leading={icon(ShieldCheck)} title={t('Sign-in history')} chevron divider onPress={() => router.push('/security')} />
+          <ListRow leading={icon(Send)} title={t('Telegram alerts')} chevron divider onPress={() => router.push('/telegram')} />
           <ListRow leading={icon(CircleHelp)} title={t('Help')} chevron divider onPress={() => router.push('/help')} />
           <ListRow leading={<LogOut size={22} color={theme.errorInk} />} title={t('Sign out')} titleColor={theme.errorInk} onPress={() => void leave()} />
         </SettingsGroup>

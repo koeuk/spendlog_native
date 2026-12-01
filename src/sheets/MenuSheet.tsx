@@ -1,4 +1,4 @@
-import { Banknote, Handshake, Landmark, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
+import { Banknote, Bot, Flame, Handshake, Landmark, NotebookPen, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import { ListRow } from '@/components/ListRow';
@@ -27,6 +27,9 @@ const ENTRIES: Entry[] = [
   { icon: Banknote, label: 'Income', branch: '(dashboard)', screen: 'income', permission: 'incomes.view' },
   { icon: Repeat, label: 'Recurring', branch: '(dashboard)', screen: 'recurring', permission: 'expenses.view' },
   { icon: Handshake, label: 'Borrowing', branch: '(dashboard)', screen: 'borrowings/index', permission: 'borrowings.view' },
+  { icon: Flame, label: 'Habits', branch: '(dashboard)', screen: 'habits', permission: 'habits.view' },
+  { icon: NotebookPen, label: 'Notes', branch: '(dashboard)', screen: 'notes', permission: 'notes.view' },
+  { icon: Bot, label: 'Ask AI', branch: '(dashboard)', screen: 'chat', permission: 'chat.use' },
   { icon: Landmark, label: 'Lender types', branch: '(profile)', screen: 'lender-types', permission: 'borrowings.view' },
   { icon: Tags, label: 'Categories', branch: '(profile)', screen: 'categories', permission: 'categories.view' },
   { icon: Tag, label: 'Sources', branch: '(profile)', screen: 'income-sources', permission: 'incomes.view' },

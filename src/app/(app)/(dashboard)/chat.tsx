@@ -44,13 +44,15 @@ function ChatScreen() {
   const [busy, setBusy] = useState(false);
   const [includeSpending, setIncludeSpending] = useState(true);
   const list = useRef<FlatList<Message>>(null);
+  const nextId = useRef(0);
+  const id = (prefix: string) => `${prefix}${(nextId.current += 1)}`;
 
   const send = async (raw?: string) => {
     const content = (raw ?? text).trim();
     if (!content || busy) return;
     setText('');
     const history = messages.filter((m) => !m.failed);
-    const mine: Message = { id: `u${Date.now()}`, role: 'user', content };
+    const mine: Message = { id: id('u'), role: 'user', content };
     setMessages([...history, mine]);
     setBusy(true);
     try {
@@ -60,12 +62,12 @@ function ChatScreen() {
         month: currentYm(),
         includeSpending,
       });
-      setMessages((current) => [...current, { id: `a${Date.now()}`, role: 'assistant', content: data.reply }]);
+      setMessages((current) => [...current, { id: id('a'), role: 'assistant', content: data.reply }]);
     } catch (error) {
       const code = (error as { code?: string }).code ?? 'unavailable';
       setMessages((current) => [
         ...current.map((m) => (m.id === mine.id ? { ...m, failed: true } : m)),
-        { id: `e${Date.now()}`, role: 'assistant', content: t(ERRORS[code] ?? 'The AI could not answer right now. Try again.'), failed: true },
+        { id: id('e'), role: 'assistant', content: t(ERRORS[code] ?? 'The AI could not answer right now. Try again.'), failed: true },
       ]);
     } finally {
       setBusy(false);
