@@ -29,24 +29,25 @@ shapes the screens already use (string money, `uuid`, `Paginated<T>`).
 
 - [x] Over-budget alert card, status labels (On track / Near limit / Over budget), category filter
 
-## Before first run — needs you
+## Done — feature parity with `budget`
 
-- [ ] Supabase **Reset password** email template must include `{{ .Token }}` for the code screen
-- [ ] Sign in on a device / Expo web against the real project and walk each screen (not yet done live)
+- [x] Savings goals (savings screen: list, add / edit, put money towards, delete)
+- [x] Lender types manager (menu → Lender types; rename / hide built-ins, add custom, colour + icon)
+- [x] Receipt photo on the expense form (upload to storage) and a paperclip on rows that have one
+- [x] AI quick entry on new expenses (`expense-draft` function), with an on-device fallback ("coffee 2.5", "lunch 15000r")
+- [x] Dashboard: net worth / financial health card, week / month / year / all category breakdown, hide-amounts toggle
+- [x] Expense filter date presets (today, this week, this month, last month, this year)
+- [x] Budget CSV export (Budgets tab → download icon)
+- [x] Notes + note types (menu → Notes; search, type filter, date + time)
+- [x] Habits (menu → Habits; daily tick, streaks, weekly progress, 16-week heatmap, measurable goals, reminders, archive)
+- [x] Ask AI chat (`ai-chat` function, optional spending context)
+- [x] Telegram alerts settings (bot token, find chat, test, alert types, daily summary)
+- [x] Sign-in history (records the phone model on each sign-in)
+- [x] Switching language reloads data so category / FAQ / note-type names follow it
 
-## API ready, screen still to build
+## Needs you or a device
 
-- [ ] Savings goals screen (`listSavingsGoals`, `createSavingsGoal`, `contributeToGoal` …)
-- [ ] Lender types manager (`listLenderTypes`, `createLenderType`, `updateLenderType`, `deleteLenderType`)
-- [ ] Receipt photo on the expense form and row (`uploadReceipt`, `receipt_url`)
-- [ ] Net worth / financial health card on the dashboard (`dashboard.financial_health`)
-- [ ] Dashboard breakdown period selector (`breakdown_period`)
-- [ ] Budget export button (`exportBudgetRange` + `shareCsv`)
-
-## Not started
-
-- [ ] Hide / show amounts toggle on the dashboard
-- [ ] Quick entry ("coffee 2.5" → item + price)
-- [ ] Date filter presets on expenses
-- [ ] Notes + note types, habits + check-ins, AI chat, Telegram, login history (services exist in `src/backend/services`)
-- [ ] Safe areas / keyboard on a real phone; JDK or EAS build; icons, splash, release
+- [ ] Supabase **Reset password** email template must include `{{ .Token }}`
+- [ ] Sign in against the real project and walk every screen (not done live yet)
+- [ ] Khmer translations for the strings added in this round (they show in English until added to `src/i18n/km.json`)
+- [ ] Safe areas / keyboard on a real phone; JDK or EAS build; final icons, splash, release APK / AAB

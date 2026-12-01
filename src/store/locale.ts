@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { setApiLocale } from '@/api/client';
+import { queryClient } from '@/api/queryClient';
 
 export type Locale = 'en' | 'km';
 
@@ -23,6 +24,8 @@ export const useLocaleStore = create<LocaleState>()(
       setLocale: (locale) => {
         setApiLocale(locale);
         set({ locale });
+        // Category, FAQ and note-type names are translated on the device now; read them again.
+        void queryClient.invalidateQueries();
       },
     }),
     {
