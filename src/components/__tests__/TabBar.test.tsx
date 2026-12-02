@@ -6,6 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabBar, useTabBarClearance } from '../TabBar';
 
 jest.mock('expo-router', () => ({ usePathname: jest.fn(() => '/') }));
+jest.mock('lucide-react-native', () => {
+  const { View } = require('react-native');
+  return { ChartNoAxesColumn: View, House: View, Menu: View, PiggyBank: View, ReceiptText: View };
+});
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(async () => undefined) }));
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
 jest.mock('react-native-safe-area-context', () => ({
