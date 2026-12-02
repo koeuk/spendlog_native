@@ -12,7 +12,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Appearance, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -22,6 +22,7 @@ import { OfflineBanner } from '@/components/OfflineBanner';
 import { ToastHost } from '@/components/ToastHost';
 import { brandingQueryKey } from '@/hooks/useBranding';
 import { needsEmailVerification, useSessionStore } from '@/store/session';
+import { useThemeStore } from '@/store/theme';
 import { useTheme } from '@/theme/useTheme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -74,6 +75,15 @@ export default function RootLayout() {
 
 function ThemedRoot() {
   const theme = useTheme();
+  const mode = useThemeStore((state) => state.mode);
+
+  // Pin the system appearance to the app's choice, so the native tab bar's glass
+  // and labels follow the app (a dark phone would otherwise draw dark glass over
+  // a light app). "System" hands it back to the phone.
+  useEffect(() => {
+    if (Platform.OS !== 'web') Appearance.setColorScheme(mode === 'system' ? 'unspecified' : mode);
+  }, [mode]);
+
   const signedIn = useSessionStore((state) => state.status === 'signed-in');
   const unverified = useSessionStore((state) => needsEmailVerification(state.user));
 

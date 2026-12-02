@@ -2,55 +2,77 @@ import { Ionicons } from '@expo/vector-icons';
 import { selectionAsync } from 'expo-haptics';
 import { usePathname, useRouter } from 'expo-router';
 import type { Tabs } from 'expo-router/js-tabs';
-import { createContext, useContext, useEffect, useState, type ComponentProps } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View, type LayoutRectangle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { AndroidSymbol } from 'expo-symbols';
+import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { useT } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 
-import { LiquidGlass } from './LiquidGlass';
-
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
-type IconName = keyof typeof Ionicons.glyphMap;
+export type IconName = keyof typeof Ionicons.glyphMap;
 
-interface Destination {
+/* ───────────── Shared by the native tab bar and the web dock ───────────── */
+
+export interface Destination {
+  /** The route under `(app)`. */
   name: string;
   label: string;
-  /** Outline while inactive, filled once active. */
+  /** Outline while idle, filled when selected. */
   icon: IconName;
   activeIcon: IconName;
+  /** SF Symbol fallback (iOS) until the Ionicons images are drawn. */
+  sf: { default: SFSymbol; selected: SFSymbol };
+  /** Material Symbol (Android). */
+  md: AndroidSymbol;
 }
 
-const DESTINATIONS: Destination[] = [
-  { name: '(dashboard)', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
-  { name: 'expenses', label: 'Expenses', icon: 'receipt-outline', activeIcon: 'receipt' },
-  { name: 'budgets', label: 'Budgets', icon: 'wallet-outline', activeIcon: 'wallet' },
-  { name: 'reports', label: 'Reports', icon: 'bar-chart-outline', activeIcon: 'bar-chart' },
+export const MENU_ROUTE = '(profile)';
+
+export const DESTINATIONS: Destination[] = [
+  { name: '(dashboard)', label: 'Home', icon: 'home-outline', activeIcon: 'home', sf: { default: 'house', selected: 'house.fill' }, md: 'home' },
+  { name: 'expenses', label: 'Expenses', icon: 'receipt-outline', activeIcon: 'receipt', sf: { default: 'list.bullet.rectangle', selected: 'list.bullet.rectangle.fill' }, md: 'receipt_long' },
+  { name: 'budgets', label: 'Budgets', icon: 'wallet-outline', activeIcon: 'wallet', sf: { default: 'wallet.pass', selected: 'wallet.pass.fill' }, md: 'account_balance_wallet' },
+  { name: 'reports', label: 'Reports', icon: 'bar-chart-outline', activeIcon: 'bar-chart', sf: { default: 'chart.bar', selected: 'chart.bar.fill' }, md: 'bar_chart' },
+  // Not a page: pressing it opens the module menu sheet and the current screen stays.
+  { name: MENU_ROUTE, label: 'Menu', icon: 'apps-outline', activeIcon: 'apps', sf: { default: 'square.grid.2x2', selected: 'square.grid.2x2.fill' }, md: 'apps' },
 ];
 
-const MENU_ROUTE = '(profile)';
-const MENU_DESTINATION: Destination = { name: MENU_ROUTE, label: 'Menu', icon: 'grid-outline', activeIcon: 'grid' };
-const ALL = [...DESTINATIONS, MENU_DESTINATION];
-// These menu destinations are pushed inside the dashboard stack.
-const MENU_SCREENS = ['savings', 'income', 'recurring', 'borrowings', 'habits', 'notes', 'chat'];
+/** Menu destinations pushed inside the dashboard stack; Menu lights up while one is open. */
+export const MENU_SCREENS = ['savings', 'income', 'recurring', 'borrowings', 'habits', 'notes', 'chat'];
 
-/** The floating capsule (iOS 26 "Liquid Glass" tab bar). */
-const BAR_HEIGHT = 60;
-const BAR_SIDE = 16;
-/** The lens inset inside the capsule. */
-const LENS_INSET = 4;
-
-/** How far the capsule floats above the bottom edge: inside the home-indicator area, never flush. */
-function floatOffset(bottomInset: number) {
-  return Math.max(bottomInset - 14, 12);
+/** The tab colours: navy on light, soft blue on dark. */
+export function tabColors(isDark: boolean) {
+  return isDark ? { selected: '#8FB3FF', idle: '#A3A3A3' } : { selected: '#081D58', idle: '#5C5C5C' };
 }
 
-/** Room scrollable content needs to clear the floating bar. */
+/* ───────────── Clearance ───────────── */
+
+const DOCK_HEIGHT = 60;
+const DOCK_GAP = 6;
+/** Bottom padding scrolling screens add so the last row clears the web dock. */
+export const BOTTOM_NAV_CLEARANCE = DOCK_HEIGHT + DOCK_GAP + 12;
+
+function dockBottom(bottomInset: number) {
+  return bottomInset * 0.4 + DOCK_GAP;
+}
+
+/**
+ * Room content must leave at the bottom.
+ * - Web: the floating dock.
+ * - iOS: the system bar floats over content (scroll views inset themselves), so
+ *   this mainly lifts floating buttons above it.
+ * - Android: the system bar sits below the content, so nothing.
+ */
 export function useTabBarClearance() {
   const insets = useSafeAreaInsets();
-  return BAR_HEIGHT + floatOffset(insets.bottom) + 12;
+  if (Platform.OS === 'web') return BOTTOM_NAV_CLEARANCE + insets.bottom * 0.4;
+  if (Platform.OS === 'ios') return 50 + insets.bottom;
+  return 0;
 }
 
 export const TabBarInsetContext = createContext(0);
@@ -59,37 +81,55 @@ export function useTabBarInset() {
   return useContext(TabBarInsetContext);
 }
 
+/* ───────────── Web dock ───────────── */
+
 interface Props extends TabBarProps {
   onMenu: () => void;
 }
 
+const LENS_SPRING = { damping: 18, stiffness: 220, overshootClamping: true };
+
 /**
- * The iOS 26 tab bar: one floating glass capsule, inset from the screen edges,
- * with a glass lens that springs to the selected tab. Content scrolls beneath it.
+ * The web dock: a floating frosted capsule with a glass lens behind the
+ * selected tab. Drag sideways across it to move the lens. (iOS and Android use
+ * the system tab bar instead — see `app/(app)/_layout.tsx`.)
  */
 export function TabBar({ state, emitter, navigateToTab, onMenu }: Props) {
   const theme = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
-  const focused = state.routes[state.index];
+  const { width: screenWidth } = useWindowDimensions();
+  const compact = screenWidth < 360;
   const pathname = usePathname();
   const router = useRouter();
+  const focused = state.routes[state.index];
   const onMenuScreen = MENU_SCREENS.some((name) => pathname === `/${name}` || pathname.startsWith(`/${name}/`));
   const activeName = onMenuScreen ? MENU_ROUTE : focused?.name;
-  const activeIndex = Math.max(0, ALL.findIndex((d) => d.name === activeName));
+  const activeIndex = Math.max(0, DESTINATIONS.findIndex((d) => d.name === activeName));
+  const colors = tabColors(theme.isDark);
+  const idle = theme.isDark ? 'rgba(248,250,252,0.55)' : 'rgba(37,60,125,0.55)';
 
-  const [width, setWidth] = useState(0);
-  const slot = width > 0 ? (width - LENS_INSET * 2) / ALL.length : 0;
+  const [layouts, setLayouts] = useState<Record<number, LayoutRectangle>>({});
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const shown = dragIndex ?? activeIndex;
   const lensX = useSharedValue(0);
+  const lensW = useSharedValue(0);
+  const lensScale = useSharedValue(1);
 
   useEffect(() => {
-    if (slot > 0) lensX.set(withSpring(LENS_INSET + activeIndex * slot, { damping: 18, stiffness: 220, mass: 0.7 }));
-  }, [activeIndex, slot, lensX]);
+    const box = layouts[shown];
+    if (!box) return;
+    lensX.set(withSpring(box.x, LENS_SPRING));
+    lensW.set(withSpring(box.width, LENS_SPRING));
+    lensScale.set(withSequence(withTiming(1.08, { duration: 110 }), withSpring(1, LENS_SPRING)));
+  }, [shown, layouts, lensX, lensW, lensScale]);
 
-  const lensStyle = useAnimatedStyle(() => ({ transform: [{ translateX: lensX.get() }] }));
+  const lensStyle = useAnimatedStyle(() => ({ width: lensW.get(), transform: [{ translateX: lensX.get() }, { scale: lensScale.get() }] }));
 
-  function select(destination: Destination) {
-    if (Platform.OS !== 'web') void selectionAsync().catch(() => {});
+  function select(index: number) {
+    const destination = DESTINATIONS[index];
+    if (!destination) return;
+    if (index !== activeIndex && Platform.OS !== 'web') void selectionAsync().catch(() => {});
     if (destination.name === MENU_ROUTE) {
       onMenu();
       return;
@@ -102,119 +142,139 @@ export function TabBar({ state, emitter, navigateToTab, onMenu }: Props) {
     else if (destination.name === '(dashboard)' && onMenuScreen) router.dismissTo('/');
   }
 
-  function longPress(destination: Destination) {
-    const route = state.routes.find((candidate) => candidate.name === destination.name);
+  function longPress(index: number) {
+    const route = state.routes.find((candidate) => candidate.name === DESTINATIONS[index]?.name);
     if (route) emitter.emit({ type: 'tabLongPress', target: route.key });
   }
 
+  // Drag sideways across the dock: the lens follows the finger, release selects.
+  const latest = useRef({ layouts, select });
+  useEffect(() => {
+    latest.current = { layouts, select };
+  });
+  const [pan] = useState(() => {
+    const indexAt = (x: number) => {
+      const hit = Object.entries(latest.current.layouts).find(([, box]) => x >= box.x && x <= box.x + box.width);
+      return hit ? Number(hit[0]) : null;
+    };
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 4 && Math.abs(g.dx) > Math.abs(g.dy),
+      onPanResponderMove: (e) => setDragIndex(indexAt(e.nativeEvent.locationX)),
+      onPanResponderRelease: (e) => {
+        const index = indexAt(e.nativeEvent.locationX);
+        setDragIndex(null);
+        if (index !== null) latest.current.select(index);
+      },
+      onPanResponderTerminate: () => setDragIndex(null),
+    });
+  });
+
   return (
-    <View pointerEvents="box-none" style={[styles.host, { bottom: floatOffset(insets.bottom), left: BAR_SIDE + insets.left, right: BAR_SIDE + insets.right }]}>
-      <View style={styles.shadow}>
-        <LiquidGlass style={styles.capsule}>
-          <View style={styles.row} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-            {slot > 0 ? (
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.lens,
-                  { width: slot, backgroundColor: theme.isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.07)' },
-                  lensStyle,
-                ]}
-              />
-            ) : null}
-            {ALL.map((destination) => (
-              <TabItem
-                key={destination.name}
-                destination={destination}
-                label={t(destination.label)}
-                active={activeName === destination.name}
-                onPress={() => select(destination)}
-                onLongPress={() => longPress(destination)}
-              />
-            ))}
-          </View>
-        </LiquidGlass>
-      </View>
+    <View
+      style={[
+        styles.dock,
+        {
+          left: compact ? 8 : 16,
+          right: compact ? 8 : 16,
+          bottom: dockBottom(insets.bottom),
+          borderColor: theme.isDark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)',
+          backgroundColor: theme.isDark ? 'rgba(30,38,56,0.86)' : 'rgba(243,245,250,0.82)',
+        },
+        // Web CSS: a real backdrop blur, and a boxShadow that does not show through the glass.
+        {
+          backdropFilter: 'blur(24px) saturate(180%)',
+          boxShadow: theme.isDark ? '0 10px 36px rgba(0,0,0,0.45)' : '0 8px 36px rgba(15,23,42,0.12)',
+        } as object,
+      ]}
+      {...pan.panHandlers}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.lens,
+          theme.isDark
+            ? { backgroundColor: 'rgba(143,179,255,0.16)', borderColor: 'rgba(143,179,255,0.32)' }
+            : { backgroundColor: 'rgba(255,255,255,0.62)', borderColor: 'rgba(255,255,255,0.95)' },
+          { boxShadow: '0 6px 16px rgba(15,23,42,0.16), 0 1px 3px rgba(15,23,42,0.08), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,0.45)' } as object,
+          lensStyle,
+        ]}
+      />
+      {DESTINATIONS.map((destination, index) => (
+        <DockItem
+          key={destination.name}
+          destination={destination}
+          label={t(destination.label)}
+          active={shown === index}
+          compact={compact}
+          selectedColor={colors.selected}
+          idleColor={idle}
+          onLayout={(box) =>
+            setLayouts((current) => (current[index]?.x === box.x && current[index]?.width === box.width ? current : { ...current, [index]: box }))
+          }
+          onPress={() => select(index)}
+          onLongPress={() => longPress(index)}
+        />
+      ))}
     </View>
   );
 }
 
-interface TabItemProps {
+interface DockItemProps {
   destination: Destination;
   label: string;
   active: boolean;
+  compact: boolean;
+  selectedColor: string;
+  idleColor: string;
+  onLayout: (box: LayoutRectangle) => void;
   onPress: () => void;
   onLongPress: () => void;
 }
 
-function TabItem({ destination, label, active, onPress, onLongPress }: TabItemProps) {
+function DockItem({ destination, label, active, compact, selectedColor, idleColor, onLayout, onPress, onLongPress }: DockItemProps) {
   const theme = useTheme();
-  const progress = useSharedValue(active ? 1 : 0);
-  const inactive = theme.isDark ? 'rgba(255,255,255,0.72)' : 'rgba(30,41,59,0.72)';
-  const accent = theme.accent;
-
-  useEffect(() => {
-    progress.set(withTiming(active ? 1 : 0, { duration: 200 }));
-  }, [active, progress]);
-
-  const activeIconStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
-  const inactiveIconStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.get() }));
-  const labelStyle = useAnimatedStyle(() => ({ color: interpolateColor(progress.get(), [0, 1], [inactive, accent]) }));
+  const opacity = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  const color = active ? selectedColor : idleColor;
 
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       accessibilityLabel={label}
+      onLayout={(e) => onLayout(e.nativeEvent.layout)}
       onPress={onPress}
       onLongPress={onLongPress}
-      style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}>
-      <View style={styles.iconBox}>
-        <Animated.View style={[styles.icon, activeIconStyle]}>
-          <Ionicons name={destination.activeIcon} size={22} color={accent} />
-        </Animated.View>
-        <Animated.View style={[styles.icon, inactiveIconStyle]}>
-          <Ionicons name={destination.icon} size={22} color={inactive} />
-        </Animated.View>
-      </View>
-      <Animated.Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
-        style={[styles.label, { fontFamily: theme.font(active ? 'semibold' : 'medium') }, labelStyle]}>
-        {label}
-      </Animated.Text>
+      onPressIn={() => opacity.set(withTiming(0.72, { duration: 70 }))}
+      onPressOut={() => opacity.set(withTiming(1, { duration: 70 }))}
+      style={styles.item}>
+      <Animated.View style={[styles.itemInner, pressStyle]}>
+        <View style={styles.iconBox}>
+          <Ionicons name={active ? destination.activeIcon : destination.icon} size={22} color={color} />
+        </View>
+        <Animated.Text
+          numberOfLines={1}
+          style={[styles.label, { color, fontFamily: theme.font(active ? 'semibold' : 'medium') }, compact ? styles.labelCompact : null]}>
+          {label}
+        </Animated.Text>
+      </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  host: { position: 'absolute' },
-  shadow: {
-    borderRadius: BAR_HEIGHT / 2,
-    ...Platform.select({
-      web: { boxShadow: '0 8px 28px rgba(15, 23, 42, 0.18)' },
-      default: {
-        shadowColor: '#0F172A',
-        shadowOpacity: 0.16,
-        shadowRadius: 20,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 10,
-      },
-    }),
-  },
-  capsule: { height: BAR_HEIGHT, borderRadius: BAR_HEIGHT / 2 },
-  row: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: LENS_INSET },
-  lens: {
+  dock: {
     position: 'absolute',
-    left: 0,
-    top: LENS_INSET,
-    bottom: LENS_INSET,
-    borderRadius: (BAR_HEIGHT - LENS_INSET * 2) / 2,
+    height: DOCK_HEIGHT,
+    padding: 4,
+    borderRadius: 31,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'stretch',
   },
-  item: { flex: 1, minWidth: 0, height: BAR_HEIGHT - LENS_INSET * 2, alignItems: 'center', justifyContent: 'center' },
-  itemPressed: { opacity: 0.6, transform: [{ scale: 0.94 }] },
-  iconBox: { width: 26, height: 24, alignItems: 'center', justifyContent: 'center' },
-  icon: { position: 'absolute' },
-  label: { fontSize: 10.5, marginTop: 2, paddingHorizontal: 2, textAlign: 'center' },
+  lens: { position: 'absolute', top: 4, bottom: 4, left: 0, borderRadius: 26, borderWidth: 1 },
+  item: { flex: 1, minWidth: 0 },
+  itemInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  iconBox: { width: 24, height: 22, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 10.5, lineHeight: 14, letterSpacing: -0.1, marginTop: 1, textAlign: 'center' },
+  labelCompact: { fontSize: 9.5, letterSpacing: -0.3 },
 });
