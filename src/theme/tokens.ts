@@ -40,7 +40,7 @@ export const space = {
 
 export const layout = {
   /** Horizontal breathing room between a screen's content and the window edge. */
-  pageInset: 16,
+  pageInset: 10,
   /** Room a scrollable leaves at its bottom so its last row clears the FAB. */
   fabClearance: 96,
   tabBarHeight: 64,
