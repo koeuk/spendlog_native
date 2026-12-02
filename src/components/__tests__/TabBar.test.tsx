@@ -10,6 +10,7 @@ jest.mock('expo-router', () => ({
   usePathname: jest.fn(() => '/'), useRouter: () => ({ dismissTo: mockDismissTo }),
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('../LiquidGlass', () => ({ LiquidGlass: ({ children }: { children: unknown }) => children }));
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(async () => undefined) }));
 // Navigation tests run animations synchronously; native animation timing needs a device.
 jest.mock('react-native-reanimated', () => ({
@@ -22,6 +23,7 @@ jest.mock('react-native-reanimated', () => ({
   },
   useAnimatedStyle: (style: () => object) => style(),
   withTiming: (value: number) => value,
+  withSpring: (value: number) => value,
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: jest.fn(() => ({ top: 0, right: 0, bottom: 0, left: 0 })),
@@ -106,8 +108,14 @@ it('emits long presses for tab listeners', async () => {
   expect(test.emit).toHaveBeenCalledWith({ type: 'tabLongPress', target: 'reports' });
 });
 
-it('reserves space above the bar including the bottom safe area', async () => {
+it('clears the floating capsule: its height, its lift into the home-indicator area, and a gap', async () => {
   jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, left: 44, right: 44, bottom: 34 });
   const { result } = await renderHook(() => useTabBarClearance());
-  expect(result.current).toBe(106);
+  // 60 bar + (34 − 14) lift + 12 gap
+  expect(result.current).toBe(92);
+});
+
+it('floats at least 12 above the edge on a phone without a home indicator', async () => {
+  const { result } = await renderHook(() => useTabBarClearance());
+  expect(result.current).toBe(60 + 12 + 12);
 });
