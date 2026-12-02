@@ -9,15 +9,13 @@ const mockDismissTo = jest.fn();
 jest.mock('expo-router', () => ({
   usePathname: jest.fn(() => '/'), useRouter: () => ({ dismissTo: mockDismissTo }),
 }));
-jest.mock('lucide-react-native', () => {
-  const MockIcon = () => null;
-  return { ChartNoAxesColumn: MockIcon, House: MockIcon, Menu: MockIcon, PiggyBank: MockIcon, ReceiptText: MockIcon };
-});
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(async () => undefined) }));
 // Navigation tests run animations synchronously; native animation timing needs a device.
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: jest.requireActual('react-native').View },
+  default: { View: jest.requireActual('react-native').View, Text: jest.requireActual('react-native').Text },
+  interpolateColor: (progress: number, _input: number[], output: string[]) => (progress >= 1 ? output[1] : output[0]),
   useSharedValue: (initial: number) => {
     const ref = jest.requireActual('react').useRef(initial);
     return { get: () => ref.current, set: (value: number) => { ref.current = value; } };

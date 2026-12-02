@@ -1,35 +1,38 @@
+import { Ionicons } from '@expo/vector-icons';
 import { selectionAsync } from 'expo-haptics';
 import { usePathname, useRouter } from 'expo-router';
 import type { Tabs } from 'expo-router/js-tabs';
-import { ChartNoAxesColumn, House, Menu, PiggyBank, ReceiptText, type LucideIcon } from 'lucide-react-native';
 import { createContext, useContext, useEffect, type ComponentProps } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/i18n';
 import { layout } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { Txt } from './Txt';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+type IconName = keyof typeof Ionicons.glyphMap;
 
 interface Destination {
   name: string;
   label: string;
-  icon: LucideIcon;
+  /** Outline while inactive, filled once active — the hrsystem-mobile tab style. */
+  icon: IconName;
+  activeIcon: IconName;
 }
 
 const DESTINATIONS: Destination[] = [
-  { name: '(dashboard)', label: 'Home', icon: House },
-  { name: 'expenses', label: 'Expenses', icon: ReceiptText },
-  { name: 'budgets', label: 'Budgets', icon: PiggyBank },
-  { name: 'reports', label: 'Reports', icon: ChartNoAxesColumn },
+  { name: '(dashboard)', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
+  { name: 'expenses', label: 'Expenses', icon: 'receipt-outline', activeIcon: 'receipt' },
+  { name: 'budgets', label: 'Budgets', icon: 'wallet-outline', activeIcon: 'wallet' },
+  { name: 'reports', label: 'Reports', icon: 'bar-chart-outline', activeIcon: 'bar-chart' },
 ];
 
 const MENU_ROUTE = '(profile)';
-const MENU_DESTINATION: Destination = { name: MENU_ROUTE, label: 'Menu', icon: Menu };
+const MENU_DESTINATION: Destination = { name: MENU_ROUTE, label: 'Menu', icon: 'grid-outline', activeIcon: 'grid' };
 // These menu destinations are pushed inside the dashboard stack.
 const MENU_SCREENS = ['savings', 'income', 'recurring', 'borrowings', 'habits', 'notes', 'chat'];
 
@@ -120,9 +123,9 @@ interface TabItemProps {
 
 function TabItem({ destination, label, active, onPress, onLongPress }: TabItemProps) {
   const theme = useTheme();
-  const Icon = destination.icon;
   const progress = useSharedValue(active ? 1 : 0);
-  const color = active ? theme.accent : theme.isDark ? theme.faint(0.6) : '#64748B';
+  const inactive = theme.isDark ? theme.faint(0.6) : '#64748B';
+  const accent = theme.accent;
 
   useEffect(() => {
     progress.set(withTiming(active ? 1 : 0, { duration: 220 }));
@@ -132,6 +135,9 @@ function TabItem({ destination, label, active, onPress, onLongPress }: TabItemPr
     opacity: progress.get(),
     transform: [{ scale: 0.6 + progress.get() * 0.4 }],
   }));
+  const activeIconStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
+  const inactiveIconStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.get() }));
+  const labelStyle = useAnimatedStyle(() => ({ color: interpolateColor(progress.get(), [0, 1], [inactive, accent]) }));
 
   return (
     <Pressable
@@ -146,18 +152,20 @@ function TabItem({ destination, label, active, onPress, onLongPress }: TabItemPr
           pointerEvents="none"
           style={[styles.activeIndicator, { backgroundColor: theme.accentSoft }, indicatorStyle]}
         />
-        <Icon size={24} color={color} strokeWidth={active ? 2.4 : 2} />
+        <Animated.View style={[styles.icon, activeIconStyle]}>
+          <Ionicons name={destination.activeIcon} size={24} color={accent} />
+        </Animated.View>
+        <Animated.View style={[styles.icon, inactiveIconStyle]}>
+          <Ionicons name={destination.icon} size={24} color={inactive} />
+        </Animated.View>
       </View>
-      <Txt
-        variant="caption"
-        weight={active ? 'semibold' : 'medium'}
-        color={color}
+      <Animated.Text
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}
-        style={styles.label}>
+        style={[styles.label, { fontFamily: theme.font(active ? 'semibold' : 'medium') }, labelStyle]}>
         {label}
-      </Txt>
+      </Animated.Text>
     </Pressable>
   );
 }
@@ -202,5 +210,6 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   activeIndicator: { position: 'absolute', width: 48, height: 32, borderRadius: 16 },
-  label: { marginTop: 1, paddingHorizontal: 2, textAlign: 'center' },
+  icon: { position: 'absolute' },
+  label: { fontSize: 11, marginTop: 1, paddingHorizontal: 2, textAlign: 'center' },
 });
