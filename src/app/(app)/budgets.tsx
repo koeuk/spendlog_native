@@ -243,7 +243,7 @@ function BudgetRow({ line, divider, onPress }: { line: BudgetLine; divider: bool
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 14, paddingTop: 4 },
+  content: { gap: 14, paddingTop: 4, paddingHorizontal: 0 },
   overall: { gap: 10 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   categories: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },

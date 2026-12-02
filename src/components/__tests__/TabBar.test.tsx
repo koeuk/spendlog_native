@@ -5,13 +5,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabBar, useTabBarClearance } from '../TabBar';
 
-jest.mock('expo-router', () => ({ usePathname: jest.fn(() => '/') }));
+const mockDismissTo = jest.fn();
+jest.mock('expo-router', () => ({
+  usePathname: jest.fn(() => '/'), useRouter: () => ({ dismissTo: mockDismissTo }),
+}));
 jest.mock('lucide-react-native', () => {
-  const { View } = require('react-native');
-  return { ChartNoAxesColumn: View, House: View, Menu: View, PiggyBank: View, ReceiptText: View };
+  const MockIcon = () => null;
+  return { ChartNoAxesColumn: MockIcon, House: MockIcon, Menu: MockIcon, PiggyBank: MockIcon, ReceiptText: MockIcon };
 });
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(async () => undefined) }));
-jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+// Navigation tests run animations synchronously; native animation timing needs a device.
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: jest.requireActual('react-native').View },
+  useSharedValue: (initial: number) => {
+    const ref = jest.requireActual('react').useRef(initial);
+    return { get: () => ref.current, set: (value: number) => { ref.current = value; } };
+  },
+  useAnimatedStyle: (style: () => object) => style(),
+  withTiming: (value: number) => value,
+}));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: jest.fn(() => ({ top: 0, right: 0, bottom: 0, left: 0 })),
 }));
@@ -25,14 +38,13 @@ jest.mock('@/theme/useTheme', () => ({
 
 function setup(index = 0, prevented = false) {
   const navigateToTab = jest.fn();
-  const popNestedStackToTop = jest.fn();
   const onMenu = jest.fn();
   const emit = jest.fn(() => ({ defaultPrevented: prevented }));
   const routes = ['(dashboard)', 'expenses', 'budgets', 'reports', '(profile)'].map((name) => ({ name, key: name }));
   const props = {
-    state: { routes, index }, emitter: { emit }, navigateToTab, popNestedStackToTop, onMenu,
+    state: { routes, index }, emitter: { emit }, navigateToTab, onMenu,
   } as unknown as ComponentProps<typeof TabBar>;
-  return { props, navigateToTab, popNestedStackToTop, onMenu, emit };
+  return { props, navigateToTab, onMenu, emit };
 }
 
 beforeEach(() => {
@@ -44,7 +56,7 @@ beforeEach(() => {
 it('switches tabs after emitting a preventable tabPress', async () => {
   const test = setup();
   await render(<TabBar {...test.props} />);
-  fireEvent.press(screen.getByRole('tab', { name: 'Expenses' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Expenses' }));
   expect(test.emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'expenses', canPreventDefault: true });
   expect(test.navigateToTab).toHaveBeenCalledWith('expenses');
 });
@@ -52,28 +64,28 @@ it('switches tabs after emitting a preventable tabPress', async () => {
 it('respects prevented navigation', async () => {
   const test = setup(0, true);
   await render(<TabBar {...test.props} />);
-  fireEvent.press(screen.getByRole('tab', { name: 'Expenses' }));
-  fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Expenses' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
   expect(test.navigateToTab).not.toHaveBeenCalled();
-  expect(test.popNestedStackToTop).not.toHaveBeenCalled();
+  expect(mockDismissTo).not.toHaveBeenCalled();
 });
 
 it('returns Home to the dashboard when reselected from a nested menu screen', async () => {
   jest.mocked(usePathname).mockReturnValue('/income');
   const test = setup();
   await render(<TabBar {...test.props} />);
-  fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
-  expect(test.popNestedStackToTop).toHaveBeenCalledWith('(dashboard)');
+  await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
+  expect(mockDismissTo).toHaveBeenCalledWith('/');
   expect(test.navigateToTab).not.toHaveBeenCalled();
 });
 
 it('opens the menu sheet without navigating to the profile branch', async () => {
   const test = setup();
   await render(<TabBar {...test.props} />);
-  fireEvent.press(screen.getByRole('tab', { name: 'Menu' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Menu' }));
   expect(test.onMenu).toHaveBeenCalledTimes(1);
   expect(test.navigateToTab).not.toHaveBeenCalled();
-  expect(test.popNestedStackToTop).not.toHaveBeenCalled();
+  expect(mockDismissTo).not.toHaveBeenCalled();
 });
 
 it.each(['/income', '/borrowings/123', '/savings'])('marks only Menu selected at %s', async (pathname) => {
@@ -92,7 +104,7 @@ it('marks Menu selected on profile screens', async () => {
 it('emits long presses for tab listeners', async () => {
   const test = setup();
   await render(<TabBar {...test.props} />);
-  fireEvent(screen.getByRole('tab', { name: 'Reports' }), 'longPress');
+  await fireEvent(screen.getByRole('tab', { name: 'Reports' }), 'longPress');
   expect(test.emit).toHaveBeenCalledWith({ type: 'tabLongPress', target: 'reports' });
 });
 

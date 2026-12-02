@@ -1,5 +1,5 @@
 import { selectionAsync } from 'expo-haptics';
-import { usePathname } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import type { Tabs } from 'expo-router/js-tabs';
 import { ChartNoAxesColumn, House, Menu, PiggyBank, ReceiptText, type LucideIcon } from 'lucide-react-native';
 import { createContext, useContext, useEffect, type ComponentProps } from 'react';
@@ -54,12 +54,13 @@ interface Props extends TabBarProps {
 }
 
 /** Full-width bottom navigation with rounded top corners and icon-sized active pills. */
-export function TabBar({ state, emitter, navigateToTab, popNestedStackToTop, onMenu }: Props) {
+export function TabBar({ state, emitter, navigateToTab, onMenu }: Props) {
   const theme = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
   const focused = state.routes[state.index];
   const pathname = usePathname();
+  const router = useRouter();
   const onMenuScreen = MENU_SCREENS.some((name) => pathname === `/${name}` || pathname.startsWith(`/${name}/`));
   const activeName = onMenuScreen ? MENU_ROUTE : focused?.name;
 
@@ -74,7 +75,7 @@ export function TabBar({ state, emitter, navigateToTab, popNestedStackToTop, onM
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (event.defaultPrevented) return;
     if (route.key !== focused?.key) navigateToTab(route.key);
-    else popNestedStackToTop(route.key);
+    else if (destination.name === '(dashboard)' && onMenuScreen) router.dismissTo('/');
   }
 
   function longPress(destination: Destination) {

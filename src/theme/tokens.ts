@@ -22,7 +22,7 @@ export const palette = {
 } as const;
 
 export const radius = {
-  card: 10,
+  card: 16,
   pill: 28,
   row: 10,
   sheet: 28,
