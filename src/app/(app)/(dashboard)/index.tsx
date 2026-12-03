@@ -13,7 +13,6 @@ import { NotificationButton } from '@/components/NotificationButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
-import { useSheet } from '@/components/Sheet';
 import { SpendingChart } from '@/components/SpendingChart';
 import { ErrorState, Skeleton, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
@@ -23,7 +22,6 @@ import { useDashboard, useReport } from '@/hooks/overview';
 import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { SummaryControlCard } from '@/components/SummaryControlCard';
-import { ManageCardsSheet } from '@/sheets/ManageCardsSheet';
 import { useAmountsStore, useMoney } from '@/store/amounts';
 import { useDashboardCardsStore, type SummaryCardId } from '@/store/dashboardCards';
 import { useLocaleStore } from '@/store/locale';
@@ -178,7 +176,6 @@ function DashboardBody({
   const topSource = incomeSummary.data?.by_source[0] ?? null;
   const incomeTotal = amountNumber(data.income.total);
 
-  const manageCardsSheet = useSheet();
   const summaryCards = useDashboardCardsStore((state) => state.cards);
   const visibleCards = summaryCards.filter((card) => card.visible);
 
@@ -324,10 +321,7 @@ function DashboardBody({
         plannedSavings={plannedSavings}
         topSource={topSource}
         incomeTotal={incomeTotal}
-        onOpenManage={manageCardsSheet.present}
       />
-
-      <ManageCardsSheet sheetRef={manageCardsSheet.ref} />
 
       <Card style={styles.section}>
         <Txt variant="heading">{t('By category')}</Txt>

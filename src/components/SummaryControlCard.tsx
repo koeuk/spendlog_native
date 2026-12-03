@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { ChevronRight, Settings } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AmountEye } from "@/components/AmountEye";
@@ -23,7 +23,6 @@ interface SummaryControlCardProps {
   plannedSavings: boolean;
   topSource: { source: string; total: Money } | null;
   incomeTotal: number;
-  onOpenManage: () => void;
 }
 
 /**
@@ -36,7 +35,6 @@ export function SummaryControlCard({
   plannedSavings,
   topSource,
   incomeTotal,
-  onOpenManage,
 }: SummaryControlCardProps) {
   const t = useT();
   // Each tile is masked by the switch for all amounts or by its own eye.
@@ -222,15 +220,6 @@ export function SummaryControlCard({
             {t("Overview of your cash flow")}
           </Txt>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("Manage cards")}
-          onPress={onOpenManage}
-          hitSlop={10}
-          style={({ pressed }) => [styles.controlGear, { backgroundColor: theme.accent }, pressed && { opacity: 0.8 }]}
-        >
-          <Settings size={18} color={theme.onAccent} strokeWidth={2.2} />
-        </Pressable>
       </View>
 
       <View style={styles.tilesContainer}>
@@ -256,13 +245,6 @@ const styles = StyleSheet.create({
   headerTitles: {
     flex: 1,
     gap: 2,
-  },
-  controlGear: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
   },
   tilesContainer: {
     gap: 10,

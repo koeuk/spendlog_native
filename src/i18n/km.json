@@ -800,5 +800,11 @@
   "Budget alerts, repayments, and habit updates will appear here.": "ការជូនដំណឹងអំពីថវិកា ការសងប្រាក់ និងទម្លាប់នឹងបង្ហាញនៅទីនេះ។",
   "Read": "បានអាន",
   "Unread": "មិនទាន់អាន",
-  "Clear notifications": "សម្អាតការជូនដំណឹង"
+  "Clear notifications": "សម្អាតការជូនដំណឹង",
+  "My Balance": "សមតុល្យរបស់ខ្ញុំ",
+  "Starting: :amount": "ប្រាក់ដើម៖ :amount",
+  "Carryover": "ប្រាក់យោងពីមុន",
+  "Net": "ប្រាក់សុទ្ធ",
+  "Tracking current balance from :date": "តាមដានសមតុល្យបច្ចុប្បន្នចាប់ពី :date",
+  "Balance after :period": "សមតុល្យបន្ទាប់ពី :period"
 }

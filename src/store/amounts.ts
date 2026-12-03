@@ -6,7 +6,9 @@ import type { SummaryCardId } from '@/store/dashboardCards';
 import { formatMoney, type MoneySign } from '@/utils/money';
 
 /** A dashboard card whose amounts can be hidden on their own. */
-export type AmountCard = SummaryCardId | 'month' | 'netWorth';
+export type AmountCard = SummaryCardId | 'month' | 'netWorth'
+  | 'reportBalance' | 'reportCarryover' | 'reportIncome' | 'reportSpent' | 'reportNet'
+  | 'reportTotalSpent' | 'reportDailyAverage' | 'reportTransactions' | 'reportTopCategory';
 
 interface AmountsState {
   /** Amounts on the dashboard shown as dots, for checking the app in public. */

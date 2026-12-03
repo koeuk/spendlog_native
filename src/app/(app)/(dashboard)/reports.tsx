@@ -1,8 +1,10 @@
 import { useRouter } from 'expo-router';
-import { ChevronLeft, ChevronRight, Download, TrendingDown, TrendingUp } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { queryClient } from '@/api/queryClient';
+import { ReportBalanceSummary } from '@/components/ReportBalanceSummary';
 import { apiErrorMessage } from '@/api/client';
 import { Card } from '@/components/Card';
 import { CategoryBadge } from '@/components/CategoryBadge';
@@ -12,6 +14,7 @@ import { IconButton } from '@/components/IconButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { OptionPicker } from '@/components/OptionPicker';
 import { PillButton } from '@/components/PillButton';
+import { ReportSummary } from '@/components/ReportSummary';
 import { Screen } from '@/components/Screen';
 import { Sheet, useSheet } from '@/components/Sheet';
 import { SpendingChart } from '@/components/SpendingChart';
@@ -71,7 +74,10 @@ function ReportsScreen() {
       <Screen
         scroll
         refreshing={report.isRefetching && !report.isPending}
-        onRefresh={() => void report.refetch()}
+        onRefresh={() => {
+          void report.refetch();
+          void queryClient.invalidateQueries({ queryKey: ['reports', 'balance'] });
+        }}
         contentContainerStyle={styles.content}
         header={<Header title={t('Reports')} back right={<IconButton icon={Download} onPress={exportSheet.present} accessibilityLabel={t('Export')} />} />}>
         <View style={styles.filters}>
@@ -127,45 +133,12 @@ function ReportsScreen() {
 function ReportBody({ data, page, onPage, onOpenExpense }: { data: Report; page: number; onPage: (page: number) => void; onOpenExpense: (expense: Expense) => void }) {
   const t = useT();
   const theme = useTheme();
-  const { stats } = data;
-  const change = stats.change_percent;
   const lastPage = data.expenses.meta.last_page ?? 1;
 
   return (
     <>
-      <Card style={styles.section}>
-        <Txt variant="label" faint={0.6}>
-          {data.period_label}
-        </Txt>
-        <Txt variant="xl">{formatMoney(stats.total)}</Txt>
-        <View style={styles.stats}>
-          <Stat label={t('Expenses')} value={String(stats.count)} />
-          <Stat label={t('Daily average')} value={formatMoney(stats.daily_average)} />
-          <View style={styles.stat}>
-            <Txt variant="caption" faint={0.55} numberOfLines={1}>
-              {stats.previous_label ? t('vs :period', { period: stats.previous_label }) : t('Previous')}
-            </Txt>
-            {change === null ? (
-              <Txt variant="heading" faint={0.4}>
-                —
-              </Txt>
-            ) : (
-              <View style={styles.change}>
-                {change > 0 ? <TrendingUp size={16} color={theme.errorInk} /> : <TrendingDown size={16} color={theme.accent} />}
-                <Txt variant="heading" color={change > 0 ? theme.errorInk : theme.accent}>
-                  {change > 0 ? '+' : ''}
-                  {change}%
-                </Txt>
-              </View>
-            )}
-          </View>
-        </View>
-        {change !== null && stats.previous_is_partial ? (
-          <Txt variant="caption" faint={0.5}>
-            {t('Over elapsed days only.')} {t('Previous')}: {formatMoney(stats.previous)}
-          </Txt>
-        ) : null}
-      </Card>
+      <ReportBalanceSummary data={data} />
+      <ReportSummary data={data} />
 
       <Card style={styles.section}>
         <SpendingChart buckets={data.series.buckets} label={data.series.label} total={data.series.total} />
@@ -227,19 +200,6 @@ function ReportBody({ data, page, onPage, onOpenExpense }: { data: Report; page:
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Txt variant="caption" faint={0.55} numberOfLines={1}>
-        {label}
-      </Txt>
-      <Txt variant="heading" numberOfLines={1}>
-        {value}
-      </Txt>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   filters: { flexDirection: 'row', gap: 10 },
   periodPicker: { width: 124 },
@@ -250,9 +210,6 @@ const styles = StyleSheet.create({
   categoryRow: { paddingVertical: 12, gap: 8 },
   content: { gap: 14, paddingTop: 4 },
   section: { gap: 12 },
-  stats: { flexDirection: 'row', gap: 12 },
-  stat: { flex: 1, gap: 2 },
-  change: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   slice: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   sliceBody: { flex: 1, gap: 2 },
   sliceFigures: { alignItems: 'flex-end' },

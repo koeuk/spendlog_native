@@ -110,3 +110,35 @@ export async function getReport(params: ReportParams): Promise<Report> {
 export async function reportRows(params: Omit<ReportParams, 'page' | 'per_page'>): Promise<Row[]> {
   return svc.reports.getAllExpensesForPeriod({ period: params.period, at: params.at ?? null });
 }
+
+export interface ReportBalance {
+  mode: 'month' | 'now';
+  startDate: string;
+  opening: string;
+  carryover: string;
+  income: string;
+  spent: string;
+  repaid: string;
+  closing: string;
+  net: string;
+}
+
+/** The same cash ledger as Home, including repayment outflows. */
+export async function getReportBalance(params: Pick<ReportParams, 'period' | 'at'>, spent: string): Promise<ReportBalance> {
+  const raw = await svc.balance.getPeriodBalance({
+    period: params.period,
+    at: params.at ?? null,
+    preloadedPeriodSpent: Number(spent),
+  }) as Row;
+  return {
+    mode: raw.mode === 'now' ? 'now' : 'month',
+    startDate: String(raw.start_date ?? ''),
+    opening: money(raw.opening_balance),
+    carryover: money(raw.carryover),
+    income: money(raw.period_income),
+    spent: money(raw.period_spent),
+    repaid: money(raw.period_paid),
+    closing: money(raw.closing_balance),
+    net: money(Number(raw.period_income) - Number(raw.period_spent)),
+  };
+}

@@ -64,11 +64,11 @@ export function invalidate(...roots: Root[]): Promise<void> {
 /** What each kind of write disturbs; the dashboard sums most of them. */
 export const touches = {
   expense: ['expenses', 'dashboard', 'budgets', 'reports', 'activity'] as Root[],
-  income: ['incomes', 'dashboard', 'activity'] as Root[],
+  income: ['incomes', 'dashboard', 'reports', 'activity'] as Root[],
   recurring: ['recurring', 'expenses', 'incomes', 'dashboard', 'budgets', 'reports', 'activity'] as Root[],
   budget: ['budgets', 'dashboard', 'activity'] as Root[],
   savings: ['savings', 'dashboard', 'activity'] as Root[],
   // Borrowed cash lands in the balance and debt in net worth.
-  borrowing: ['borrowings', 'dashboard', 'activity'] as Root[],
+  borrowing: ['borrowings', 'dashboard', 'reports', 'activity'] as Root[],
   category: ['categories', 'expenses', 'budgets', 'dashboard', 'reports', 'activity'] as Root[],
 };
