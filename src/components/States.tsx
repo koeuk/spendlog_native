@@ -105,6 +105,6 @@ const styles = StyleSheet.create({
   roomy: { paddingVertical: 48 },
   compact: { paddingVertical: 20 },
   iconWrap: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  action: { marginTop: 8 },
+  action: { marginTop: 8, alignSelf: 'center' },
   skeletonCard: { padding: 18, gap: 12 },
 });
