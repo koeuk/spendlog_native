@@ -1,4 +1,10 @@
 {
+  "Help & About": "ជំនួយ និងអំពីកម្មវិធី",
+  "Privacy": "ឯកជនភាព",
+  "Money": "ហិរញ្ញវត្ថុ",
+  "Organize": "ការរៀបចំ",
+  "Administration": "ការគ្រប់គ្រង",
+  "Preferences": "ចំណូលចិត្ត",
   "\":name\" is still in use and cannot be deleted.": "\":name\" កំពុងប្រើប្រាស់ ដូច្នេះមិនអាចលុបបានទេ។",
   "&quot;:name&quot; and everything saved against it will be removed. This cannot be undone.": "\":name\" និងទឹកប្រាក់ទាំងអស់ដែលបានសន្សំសម្រាប់វានឹងត្រូវលុប។ មិនអាចត្រឡប់វិញបានទេ។",
   "&quot;:source&quot; (:amount) will be removed. This cannot be undone.": "\":source\" (:amount) នឹងត្រូវលុប។ មិនអាចត្រឡប់វិញបានទេ។",

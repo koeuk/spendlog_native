@@ -126,7 +126,7 @@ export default function SettingsScreen() {
           <ListRow leading={icon(KeyRound)} title={t('Change password')} chevron divider onPress={passwordSheet.present} />
           <ListRow leading={icon(ShieldCheck)} title={t('Sign-in history')} chevron divider onPress={() => router.push('/security')} />
           <ListRow leading={icon(Send)} title={t('Telegram alerts')} chevron divider onPress={() => router.push('/telegram')} />
-          <ListRow leading={icon(CircleHelp)} title={t('Help')} chevron divider onPress={() => router.push('/help')} />
+          <ListRow leading={icon(CircleHelp)} title={t('Help & About')} chevron divider onPress={() => router.push('/help')} />
           <ListRow leading={<LogOut size={22} color={theme.errorInk} />} title={t('Sign out')} titleColor={theme.errorInk} onPress={() => void leave()} />
         </SettingsGroup>
 

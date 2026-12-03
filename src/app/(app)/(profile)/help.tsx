@@ -1,27 +1,48 @@
-import { ChevronDown, ChevronUp, CircleHelp } from 'lucide-react-native';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronDown, ChevronUp, CircleHelp, FileText } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { getHelpPage, type HelpPageSlug } from '@/api/endpoints/pages';
+import { localized } from '@/backend/lib/i18n';
 import { Header } from '@/components/Header';
 import { Screen } from '@/components/Screen';
+import { Segmented } from '@/components/Segmented';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
 import { useFaqs } from '@/hooks/overview';
 import { useT } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 
-/** The published FAQ, in the app's language. */
+type HelpTab = HelpPageSlug | 'faq';
+
+/** Published information and answers, in the app's language. */
 export default function HelpScreen() {
   const t = useT();
   const theme = useTheme();
   const faqs = useFaqs();
+  const [tab, setTab] = useState<HelpTab>('privacy');
   const [open, setOpen] = useState<string | null>(null);
   const visible = (faqs.data ?? []).filter((faq) => faq.status === 'published');
 
   return (
-    <Screen scroll refreshing={faqs.isRefetching && !faqs.isPending} onRefresh={() => void faqs.refetch()} contentContainerStyle={styles.content} header={<Header title={t('Help')} back />}>
-      {faqs.isPending ? (
+    <Screen
+      scroll
+      refreshing={tab === 'faq' && faqs.isRefetching && !faqs.isPending}
+      onRefresh={tab === 'faq' ? () => void faqs.refetch() : undefined}
+      contentContainerStyle={styles.content}
+      header={<Header title={t('Help & About')} back />}>
+      <Segmented<HelpTab>
+        options={[
+          { value: 'privacy', label: t('Privacy') },
+          { value: 'faq', label: t('FAQ') },
+          { value: 'about', label: t('About') },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab !== 'faq' ? <PublishedPage key={tab} slug={tab} /> : faqs.isPending ? (
         <SkeletonCard lines={4} />
       ) : faqs.isError ? (
         <Card>
@@ -60,8 +81,30 @@ export default function HelpScreen() {
   );
 }
 
+function PublishedPage({ slug }: { slug: HelpPageSlug }) {
+  const t = useT();
+  const page = useQuery({
+    queryKey: ['pages', 'published', slug],
+    queryFn: () => getHelpPage(slug),
+    staleTime: 5 * 60_000,
+  });
+
+  if (page.isPending) return <SkeletonCard lines={5} />;
+  if (page.isError) return <Card><ErrorState error={page.error} onRetry={() => void page.refetch()} compact /></Card>;
+  const body = localized(page.data?.body);
+  if (!body) return <EmptyState icon={FileText} title={t('Nothing here yet. Check back soon.')} />;
+
+  return (
+    <Card style={styles.page}>
+      <Txt variant="heading">{localized(page.data?.title) || t(slug === 'privacy' ? 'Privacy' : 'About')}</Txt>
+      <Txt selectable faint={0.75}>{body}</Txt>
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
   content: { gap: 14, paddingTop: 4 },
+  page: { gap: 14 },
   card: { paddingHorizontal: 16 },
   row: { paddingVertical: 14, gap: 8 },
   question: { flexDirection: 'row', alignItems: 'center', gap: 12 },
