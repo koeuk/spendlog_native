@@ -84,7 +84,7 @@ function HabitsScreen() {
                   ].join(' · ')}
                   trailing={view === 'active' ? <HabitCheck habit={habit} disabled={!canUpdate} /> : undefined}
                   divider={index < shown.length - 1}
-                  onPress={() => open(habit)}
+                  onPress={() => router.push({ pathname: '/habits/[uuid]', params: { uuid: habit.uuid } })}
                 />
               ))}
             </Card>
