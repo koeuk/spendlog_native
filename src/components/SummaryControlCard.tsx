@@ -14,6 +14,7 @@ import {
 import { radius } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 import type { Dashboard, Money } from "@/types/api";
+import { rgba } from '@/utils/color';
 import { amountNumber } from '@/utils/money';
 
 interface SummaryControlCardProps {
@@ -86,28 +87,40 @@ export function SummaryControlCard({
         );
       case "balance":
         return (
+          // The balance stands out on the accent, like the month card above.
+          // Red would be lost on it, so a negative balance gets a red chip.
           <View
             key="balance"
             style={[
               styles.tile,
-              { backgroundColor: tileBg, borderColor: tileBorder },
+              { backgroundColor: theme.accent, borderColor: theme.accent },
             ]}
           >
             <View style={styles.rowBetween}>
-              <Txt variant="label" faint={0.6}>
+              <Txt variant="label" color={rgba(theme.onAccent, 0.75)}>
                 {t("Balance")}
               </Txt>
-              <AmountEye card="balance" />
+              <AmountEye card="balance" color={rgba(theme.onAccent, 0.75)} />
             </View>
-            <Txt
-              variant="xl"
-              color={negativeBalance && !balanceHidden ? theme.errorInk : theme.text}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {balanceMoney(data.balance, "signed")}
-            </Txt>
-            <Txt variant="caption" faint={0.5} numberOfLines={1}>
+            <View style={styles.amountRow}>
+              <Txt
+                variant="xl"
+                color={theme.onAccent}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={styles.amountText}
+              >
+                {balanceMoney(data.balance, "signed")}
+              </Txt>
+              {negativeBalance && !balanceHidden ? (
+                <View style={[styles.minusChip, { backgroundColor: theme.errorInk }]}>
+                  <Txt variant="caption" weight="semibold" color="#FFFFFF">
+                    {t("Overspent")}
+                  </Txt>
+                </View>
+              ) : null}
+            </View>
+            <Txt variant="caption" color={rgba(theme.onAccent, 0.7)} numberOfLines={1}>
               {t("From last month")} {balanceMoney(data.carryover, "signed")}
             </Txt>
           </View>
@@ -211,13 +224,10 @@ export function SummaryControlCard({
           accessibilityRole="button"
           accessibilityLabel={t("Manage cards")}
           onPress={onOpenManage}
-          style={({ pressed }) => [
-            styles.controlGear,
-            { backgroundColor: "#0084FF" },
-            pressed && { opacity: 0.8 },
-          ]}
+          hitSlop={10}
+          style={({ pressed }) => [styles.controlGear, pressed && { opacity: 0.5 }]}
         >
-          <Settings size={18} color="#FFFFFF" strokeWidth={2.2} />
+          <Settings size={20} color={theme.faint(0.45)} />
         </Pressable>
       </View>
 
@@ -246,16 +256,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   controlGear: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#0084FF",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 4,
-    elevation: 3,
+    padding: 4,
   },
   tilesContainer: {
     gap: 10,
@@ -274,6 +275,19 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     gap: 4,
     justifyContent: "center",
+  },
+  amountRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  amountText: {
+    flexShrink: 1,
+  },
+  minusChip: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
   },
   tileActions: {
     flexDirection: "row",

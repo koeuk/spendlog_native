@@ -9,7 +9,6 @@ import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
 import { Fab } from '@/components/Fab';
 import { MonthStepper } from '@/components/MonthStepper';
-import { PillButton } from '@/components/PillButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
@@ -28,11 +27,12 @@ import { useAmountsStore, useCardHidden, useMoney } from '@/store/amounts';
 import { useDashboardCardsStore, type SummaryCardId } from '@/store/dashboardCards';
 import { useLocaleStore } from '@/store/locale';
 import { useSessionStore } from '@/store/session';
-import { layout } from '@/theme/tokens';
+import { layout, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Dashboard, Expense, Granularity } from '@/types/api';
-import { categoryColor, statusColor } from '@/utils/categoryStyle';
+import { categoryColor } from '@/utils/categoryStyle';
 import { currentYm, monthLabel } from '@/utils/dates';
+import { rgba } from '@/utils/color';
 import { amountNumber, formatMoney, isNegative } from '@/utils/money';
 
 const GRANULARITIES: { value: Granularity; label: string }[] = [
@@ -253,37 +253,54 @@ function DashboardBody({
 
   return (
     <>
-      <Card style={[styles.section, styles.summaryCard, { borderColor: theme.hairline }]}>
+      {/* The month's headline sits on the accent, which follows the person's
+          own colour or the admin's branding, so it changes with them. */}
+      <View style={[styles.section, styles.contrastCard, { backgroundColor: theme.accent }]}>
         <View style={styles.rowBetween}>
-          <Txt variant="label" faint={0.6}>
+          <Txt variant="label" color={rgba(theme.onAccent, 0.75)}>
             {isCurrent ? t('This month') : monthLabel(month, locale)}
           </Txt>
-          <AmountEye card="month" />
+          <AmountEye card="month" color={rgba(theme.onAccent, 0.75)} />
         </View>
-        <Txt variant="display">{monthMoney(overall.spent)}</Txt>
+        <Txt variant="display" color={theme.onAccent}>
+          {monthMoney(overall.spent)}
+        </Txt>
         {overall.budget === null ? (
           <View style={styles.budgetRow}>
-            <Txt faint={0.55} style={styles.grow}>
+            <Txt color={rgba(theme.onAccent, 0.75)} style={styles.grow}>
               {t('No budget set')}
             </Txt>
-            <PillButton label={t('Set a budget')} variant="tonal" size="sm" onPress={() => router.push('/budgets')} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/budgets')}
+              style={({ pressed }) => [styles.contrastPill, { backgroundColor: rgba(theme.onAccent, 0.18), opacity: pressed ? 0.7 : 1 }]}>
+              <Txt variant="label" weight="semibold" color={theme.onAccent}>
+                {t('Set a budget')}
+              </Txt>
+            </Pressable>
           </View>
         ) : (
           <>
-            <ProgressBar percent={overall.bar_percent} color={statusColor(overall.status)} border />
+            {/* On the accent a status colour can vanish, so the bar is drawn in
+                the text colour and only turns red once the budget is gone. */}
+            <ProgressBar
+              percent={overall.bar_percent}
+              color={overall.status === 'over' ? theme.errorInk : theme.onAccent}
+              trackColor={rgba(theme.onAccent, 0.2)}
+            />
             <View style={styles.budgetRow}>
-              <Txt variant="label" color={overall.status === 'over' ? theme.errorInk : theme.faint(0.6)} style={styles.grow}>
+              <Txt variant="label" weight={overall.status === 'over' ? 'semibold' : undefined} color={rgba(theme.onAccent, overall.status === 'over' ? 1 : 0.75)} style={styles.grow}>
                 {overall.status === 'over'
                   ? t(':amount over budget', { amount: monthMoney(overall.remaining) })
                   : t(':amount left', { amount: monthMoney(overall.remaining) })}
               </Txt>
-              <Txt variant="label" faint={0.6}>
+              <Txt variant="label" color={rgba(theme.onAccent, 0.75)}>
                 {t('of')} {monthMoney(overall.budget)}
               </Txt>
             </View>
           </>
         )}
-      </Card>
+      </View>
 
       {/* {cardPairs.map((pair, idx) => (
         <View key={idx} style={styles.pair}>
@@ -403,7 +420,8 @@ const styles = StyleSheet.create({
   greeting: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: layout.pageInset, paddingTop: 12, paddingBottom: 10 },
   greetingText: { flex: 1 },
   section: { gap: 12 },
-  summaryCard: { borderWidth: 1 },
+  contrastCard: { borderRadius: radius.card, padding: space.lg },
+  contrastPill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
   pair: { flexDirection: 'row', gap: 14 },
   half: { flex: 1, gap: 4 },
   // The pressable carries the width, the card fills it: both halves then end up
