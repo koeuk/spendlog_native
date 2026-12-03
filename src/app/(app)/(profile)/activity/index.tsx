@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import { History, SlidersHorizontal, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ActivityRow } from '@/components/ActivityRow';
 import { Card } from '@/components/Card';
 import { Header } from '@/components/Header';
 import { IconButton } from '@/components/IconButton';
-import { Screen } from '@/components/Screen';
+import { Screen, ScreenList } from '@/components/Screen';
 import { useSheet } from '@/components/Sheet';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { useTabBarInset } from '@/components/TabBar';
@@ -66,7 +66,7 @@ export default function ActivityScreen() {
       <Screen
         padded={false}
         header={<Header title={t('Activity log')} back right={<IconButton icon={SlidersHorizontal} onPress={filterSheet.present} accessibilityLabel={t('Filters')} active={filtered} />} />}>
-        <FlatList
+        <ScreenList
           data={list.items}
           keyExtractor={(entry) => entry.uuid}
           contentContainerStyle={[styles.list, { paddingBottom: 24 + tabBarInset }]}

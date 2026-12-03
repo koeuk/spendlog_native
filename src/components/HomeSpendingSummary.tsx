@@ -32,11 +32,16 @@ export function HomeSpendingSummary({ data, month, onAddExpense }: { data: Dashb
   const overall = data.summary.overall;
   const displayedMonth = data.budget_month || month;
   const pace = budgetPace(displayedMonth, data.today.date, overall.budget === null ? null : amountNumber(overall.budget), amountNumber(overall.spent));
+  // Flat soft white, not glass: the two headline cards read the same on every platform.
+  const softCard = {
+    backgroundColor: theme.isDark ? theme.surface : '#FBFCFD',
+    borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
+  };
   const onAccentMuted = rgba(theme.text, 0.75);
 
   return (
     <View style={styles.stack}>
-      <Card style={[styles.month, { backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff', borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]}>
+      <Card solid style={[styles.month, softCard]}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" weight="semibold" color={onAccentMuted} style={styles.eyebrow}>
             {displayedMonth === data.current_month ? t('This month') : monthLabel(displayedMonth, locale)}
@@ -72,7 +77,7 @@ export function HomeSpendingSummary({ data, month, onAddExpense }: { data: Dashb
           </View>
         )}
       </Card>
-      <Card style={styles.today}>
+      <Card solid style={[styles.today, softCard]}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" weight="semibold" faint={0.6} style={styles.eyebrow}>{t('Today')}</Txt>
           <AmountEye card="today" />

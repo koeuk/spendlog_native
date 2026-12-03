@@ -1,14 +1,14 @@
 import { useRouter } from 'expo-router';
 import { Handshake } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
 
 import type { BorrowingStatusFilter } from '@/api/endpoints/borrowings';
 import { BorrowingRow } from '@/components/BorrowingRow';
 import { Card } from '@/components/Card';
 import { Fab } from '@/components/Fab';
 import { Header } from '@/components/Header';
-import { Screen } from '@/components/Screen';
+import { Screen, ScreenList } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
@@ -33,7 +33,7 @@ export default function BorrowingsScreen() {
   return (
     <>
       <Screen padded={false} header={<Header title={t('Borrowing')} back />}>
-        <FlatList
+        <ScreenList
           data={list.items}
           keyExtractor={(borrowing) => borrowing.uuid}
           contentContainerStyle={[styles.list, { paddingBottom: layout.fabClearance + tabBarInset }]}
