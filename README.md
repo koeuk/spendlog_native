@@ -24,3 +24,26 @@ Use an Expo Go version compatible with SDK 58, or rebuild your development clien
 The API host is derived from the Metro bundler (your PC on the LAN, `10.0.2.2`
 on the Android emulator). Set `EXPO_PUBLIC_API_URL` in `.env` for a deployed
 server, and `EXPO_PUBLIC_API_PORT` when `php artisan serve` is not on 8000.
+
+## App notifications
+
+Open the Home bell, then Settings. The inbox and its preferences are stored per
+account on this device, independently of Telegram. Budget warnings start at 80%;
+a separate alert appears when spending exceeds the budget. Habit check-ins and
+new expenses can also create alerts (expense alerts are off by default and support
+a minimum USD amount).
+
+Enable **Phone notifications** to request iOS/Android permission. Rebuild an
+existing development client after installing `expo-notifications`; its config
+plugin is registered in `app.json`. Web supports the inbox only.
+
+The app schedules up to 50 reminders for the next seven days: habits use their
+reminder time and scheduled weekdays; unpaid borrowings are reminded at 9 AM on
+the due date and daily while overdue. Opening the app refreshes these reminders;
+completing/archiving a habit, repaying/deleting a borrowing, changing preferences,
+and signing out update or cancel pending reminders. Budget checks refresh while
+the app is active and after successful mutations.
+
+These are local notifications. Changes made on another device are picked up when
+the app next fetches data; remote delivery while this app is closed requires a
+server-side push sender and device registration, which are not part of this client.

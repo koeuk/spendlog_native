@@ -127,13 +127,11 @@ export function SummaryControlCard({
         );
       case "savings":
         return (
-          <Pressable
-            key="savings"
-            accessibilityRole="button"
-            style={styles.tilePress}
-            onPress={() => router.push("/savings")}
-          >
-            <View
+          <View key="savings" style={styles.tilePress}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("Savings")}
+              onPress={() => router.push("/savings")}
               style={[
                 styles.tile,
                 { backgroundColor: tileBg, borderColor: tileBorder },
@@ -144,7 +142,7 @@ export function SummaryControlCard({
                   {t("Savings")}
                 </Txt>
                 <View style={styles.tileActions}>
-                  <AmountEye card="savings" />
+                  <View style={styles.eyeSpace} />
                   <ChevronRight size={16} color={theme.faint(0.3)} />
                 </View>
               </View>
@@ -163,18 +161,19 @@ export function SummaryControlCard({
                   border
                 />
               ) : null}
+            </Pressable>
+            <View style={styles.tileEye}>
+              <AmountEye card="savings" />
             </View>
-          </Pressable>
+          </View>
         );
       case "income":
         return (
-          <Pressable
-            key="income"
-            accessibilityRole="button"
-            style={styles.tilePress}
-            onPress={() => router.push("/income")}
-          >
-            <View
+          <View key="income" style={styles.tilePress}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("Income")}
+              onPress={() => router.push("/income")}
               style={[
                 styles.tile,
                 { backgroundColor: tileBg, borderColor: tileBorder },
@@ -185,7 +184,7 @@ export function SummaryControlCard({
                   {t("Income")}
                 </Txt>
                 <View style={styles.tileActions}>
-                  <AmountEye card="income" />
+                  <View style={styles.eyeSpace} />
                   <ChevronRight size={16} color={theme.faint(0.3)} />
                 </View>
               </View>
@@ -205,8 +204,11 @@ export function SummaryControlCard({
                   border
                 />
               ) : null}
+            </Pressable>
+            <View style={styles.tileEye}>
+              <AmountEye card="income" />
             </View>
-          </Pressable>
+          </View>
         );
     }
   };
@@ -271,6 +273,16 @@ const styles = StyleSheet.create({
   },
   tilePress: {
     flex: 1,
+  },
+  // Keep the eye beside the navigation button in the tree, over its reserved space.
+  tileEye: {
+    position: "absolute",
+    top: 12,
+    right: 34,
+  },
+  eyeSpace: {
+    width: 20,
+    height: 20,
   },
   tile: {
     flex: 1,

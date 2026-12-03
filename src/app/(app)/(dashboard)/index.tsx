@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { Bell, Eye, EyeOff, Moon, Scale, Sun } from 'lucide-react-native';
-import { useState } from 'react';
+import { Bell, Eye, EyeOff, Moon, Sun } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AmountEye } from '@/components/AmountEye';
@@ -23,9 +23,10 @@ import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { SummaryControlCard } from '@/components/SummaryControlCard';
 import { ManageCardsSheet } from '@/sheets/ManageCardsSheet';
-import { useAmountsStore, useCardHidden, useMoney } from '@/store/amounts';
+import { useAmountsStore, useMoney } from '@/store/amounts';
 import { useDashboardCardsStore, type SummaryCardId } from '@/store/dashboardCards';
 import { useLocaleStore } from '@/store/locale';
+import { useNotificationStore } from '@/store/notifications';
 import { useSessionStore } from '@/store/session';
 import { useThemeStore } from '@/store/theme';
 import { layout, radius, space } from '@/theme/tokens';
@@ -53,6 +54,13 @@ function greeting(hour: number) {
 /** The payoff screen: how the month is going, in one scroll. */
 function DashboardScreen() {
   const t = useT();
+  const notifications = useNotificationStore((s) => s.items);
+  const [notificationTime, setNotificationTime] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNotificationTime(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+  const unreadCount = notifications.filter((item) => !item.read && (!item.reminder || item.at <= notificationTime)).length;
   const router = useRouter();
   const openFromMenu = useOpenFromMenu();
   const user = useSessionStore((state) => state.user);
@@ -102,11 +110,12 @@ function DashboardScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t('Notifications')}
+              accessibilityLabel={t('Notifications') + (unreadCount ? ` (${unreadCount})` : '')}
               hitSlop={10}
               onPress={() => router.push('/notifications')}
               style={styles.eye}>
               <Bell size={22} color="#888" />
+              {unreadCount > 0 && <View style={{ position: 'absolute', top: 0, right: 0, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' }}><Txt style={{ fontSize: 10, lineHeight: 14 }} color={theme.onAccent}>{unreadCount > 99 ? '99+' : unreadCount}</Txt></View>}
             </Pressable>
             <Pressable
               accessibilityRole="switch"
@@ -168,11 +177,8 @@ function DashboardBody({
   const t = useT();
   // Masked while the hide-amounts toggle is on.
   const formatMoney = useMoney();
-  // The month and net worth cards can also be hidden with their own eye.
+  // The month card can also be hidden with its own eye.
   const monthMoney = useMoney('month');
-  const worthMoney = useMoney('netWorth');
-  const worthHidden = useCardHidden('netWorth');
-  const health = data.financial_health;
   const theme = useTheme();
   const router = useRouter();
   const locale = useLocaleStore((state) => state.locale);
@@ -338,47 +344,6 @@ function DashboardBody({
 
       <ManageCardsSheet sheetRef={manageCardsSheet.ref} />
 
-      {health ? (
-        <Card style={styles.section}>
-          <View style={styles.rowBetween}>
-            <View style={styles.sliceName}>
-              <Scale size={18} color={theme.faint(0.6)} />
-              <Txt variant="heading">{t('Net worth')}</Txt>
-              <AmountEye card="netWorth" />
-            </View>
-            <View style={[styles.badge, { backgroundColor: `${BADGE[health.badge_color]}22` }]}>
-              <Txt variant="label" weight="semibold" color={BADGE[health.badge_color]}>
-                {t(health.status_label)}
-              </Txt>
-            </View>
-          </View>
-          <Txt variant="xl" color={isNegative(health.net_worth) && !worthHidden ? theme.errorInk : theme.text}>
-            {worthMoney(health.net_worth, 'signed')}
-          </Txt>
-          <View style={styles.rowBetween}>
-            <Pressable accessibilityRole="link" onPress={() => router.push('/savings')} style={styles.grow}>
-              <Txt variant="label" faint={0.55}>
-                {t('Savings')}
-              </Txt>
-              <Txt weight="semibold">{worthMoney(health.total_savings, 'signed')}</Txt>
-            </Pressable>
-            <Pressable accessibilityRole="link" onPress={() => router.push('/borrowings')} style={styles.grow}>
-              <Txt variant="label" faint={0.55}>
-                {t('Still owed')}
-              </Txt>
-              <Txt weight="semibold" color={amountNumber(health.total_debt) > 0 && !worthHidden ? theme.errorInk : theme.text}>
-                {worthMoney(health.total_debt)}
-              </Txt>
-            </Pressable>
-          </View>
-          {health.overdue_count > 0 ? (
-            <Txt variant="label" color={theme.errorInk}>
-              {health.overdue_count === 1 ? t('1 repayment is overdue') : t(':count repayments are overdue', { count: health.overdue_count })}
-            </Txt>
-          ) : null}
-        </Card>
-      ) : null}
-
       <Card style={styles.section}>
         <Txt variant="heading">{t('By category')}</Txt>
         <Segmented
@@ -455,10 +420,7 @@ const styles = StyleSheet.create({
   sliceAmount: { minWidth: 72, textAlign: 'right' },
   dot: { width: 10, height: 10, borderRadius: 5 },
   eye: { padding: 6 },
-  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
 });
-
-const BADGE: Record<string, string> = { blue: '#3B82F6', emerald: '#10B981', amber: '#F59E0B', rose: '#F43F5E' };
 
 export default function GatedDashboardScreen() {
   return (

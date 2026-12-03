@@ -1,3 +1,4 @@
+import { notifyExpense } from '@/services/appNotifications';
 import { fetchAllRows } from '@/backend/lib/fetchAllRows';
 import { supabase } from '@/backend/lib/supabase';
 import { localized } from '@/backend/lib/i18n';
@@ -131,6 +132,7 @@ export const expensesService = {
             subject_id: data.id,
             subject_label: localized(data.item) || `Expense $${data.price}`,
         }).catch(() => {});
+        notifyExpense(user.id, data);
         telegramNotificationsService.notifyExpenseCreated(data).catch(() => {});
         return data;
     },
@@ -161,6 +163,7 @@ export const expensesService = {
             subject_id: data?.[0]?.id || null,
             subject_label: `Imported ${rows.length} expenses`,
         }).catch(() => {});
+        for (const expense of data || []) notifyExpense(user.id, expense);
         return data;
     },
 

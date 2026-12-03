@@ -20,6 +20,7 @@ import { getBranding } from '@/api/endpoints/branding';
 import { queryClient } from '@/api/queryClient';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { ToastHost } from '@/components/ToastHost';
+import { useAppNotifications } from '@/hooks/useAppNotifications';
 import { brandingQueryKey } from '@/hooks/useBranding';
 import { needsEmailVerification, useSessionStore } from '@/store/session';
 import { useThemeStore } from '@/store/theme';
@@ -74,6 +75,7 @@ export default function RootLayout() {
 }
 
 function ThemedRoot() {
+  useAppNotifications();
   const theme = useTheme();
   const mode = useThemeStore((state) => state.mode);
 

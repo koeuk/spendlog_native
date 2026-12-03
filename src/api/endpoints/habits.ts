@@ -101,5 +101,5 @@ export async function deleteHabit(uuid: string): Promise<void> {
  * achieved; it counts as done once it reaches the target.
  */
 export async function checkIn(habit: Habit, day: string = toLocalDateStr(), done = true, value?: number): Promise<void> {
-  await svc.habits.toggleCheckIn({ id: habit.uuid, target_value: habit.target_value }, day, { completed: done, value });
+  await svc.habits.toggleCheckIn({ id: habit.uuid, name: habit.name, target_value: habit.target_value }, day, { completed: done, value });
 }

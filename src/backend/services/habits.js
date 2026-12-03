@@ -1,3 +1,4 @@
+import { notifyHabit } from '@/services/appNotifications';
 import { supabase } from '@/backend/lib/supabase';
 import { activityService } from './activity';
 import { telegramNotificationsService } from './telegramNotifications';
@@ -394,6 +395,7 @@ export const habitsService = {
         await ensureCurrentUser(userId);
         this.invalidateCache();
         if (isDone) {
+            notifyHabit(userId, habit.id, habit.name || 'Habit', loggedOn);
             telegramNotificationsService.notifyHabitCheckIn(habit, loggedOn).catch(() => {});
         }
         return data;
