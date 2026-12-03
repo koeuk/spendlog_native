@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { layout } from '@/theme/tokens';
@@ -21,6 +21,7 @@ interface HeaderProps {
 export function Header({ title, back = false, right, large = false }: HeaderProps) {
   const theme = useTheme();
   const router = useRouter();
+  const [actionWidth, setActionWidth] = useState(64);
 
   if (large) {
     return (
@@ -35,7 +36,7 @@ export function Header({ title, back = false, right, large = false }: HeaderProp
 
   return (
     <View style={styles.bar}>
-      <View style={styles.side}>
+      <View style={[styles.side, { width: actionWidth }]}>
         {back && (
           <Pressable
             accessibilityRole="button"
@@ -51,7 +52,11 @@ export function Header({ title, back = false, right, large = false }: HeaderProp
       <Txt variant="heading" numberOfLines={1} style={styles.title}>
         {title}
       </Txt>
-      <View style={[styles.side, styles.right]}>{right}</View>
+      <View
+        onLayout={({ nativeEvent }) => setActionWidth(Math.max(64, Math.ceil(nativeEvent.layout.width)))}
+        style={[styles.side, styles.right]}>
+        {right}
+      </View>
     </View>
   );
 }
@@ -72,7 +77,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   grow: { flex: 1 },
-  side: { width: 64, flexDirection: 'row', alignItems: 'center' },
+  // Let text actions use their full width; mirror it on the left to center the title.
+  side: { minWidth: 64, flexShrink: 0, flexDirection: 'row', alignItems: 'center' },
   right: { justifyContent: 'flex-end' },
   backButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   round: { borderRadius: 20 },

@@ -10,6 +10,7 @@ import { Header } from '@/components/Header';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { MonthStepper } from '@/components/MonthStepper';
+import { NotificationButton } from '@/components/NotificationButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { useSheet } from '@/components/Sheet';
@@ -79,7 +80,12 @@ function BudgetsScreen() {
         refreshing={summary.isRefetching && !summary.isPending}
         onRefresh={() => void summary.refetch()}
         contentContainerStyle={styles.content}
-        header={<Header large title={t('Budgets')} right={<IconButton icon={Download} onPress={() => void exportCsv()} accessibilityLabel={t('Export CSV')} />} />}>
+        header={<Header large title={t('Budgets')} right={
+          <View style={styles.headerActions}>
+            <NotificationButton size={40} />
+            <IconButton icon={Download} onPress={() => void exportCsv()} accessibilityLabel={t('Export CSV')} />
+          </View>
+        } />}>
         <MonthStepper month={month} onChange={setMonth} />
         {summary.isPending ? (
           <>
@@ -243,6 +249,7 @@ function BudgetRow({ line, divider, onPress }: { line: BudgetLine; divider: bool
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   content: { gap: 14, paddingTop: 4 },
   overall: { gap: 10 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

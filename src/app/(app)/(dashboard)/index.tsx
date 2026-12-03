@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { Bell, Eye, EyeOff, Moon, Sun } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { Eye, EyeOff, Moon, Sun } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AmountEye } from '@/components/AmountEye';
@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
 import { Fab } from '@/components/Fab';
 import { MonthStepper } from '@/components/MonthStepper';
+import { NotificationButton } from '@/components/NotificationButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
@@ -26,7 +27,6 @@ import { ManageCardsSheet } from '@/sheets/ManageCardsSheet';
 import { useAmountsStore, useMoney } from '@/store/amounts';
 import { useDashboardCardsStore, type SummaryCardId } from '@/store/dashboardCards';
 import { useLocaleStore } from '@/store/locale';
-import { useNotificationStore } from '@/store/notifications';
 import { useSessionStore } from '@/store/session';
 import { useThemeStore } from '@/store/theme';
 import { layout, radius, space } from '@/theme/tokens';
@@ -54,13 +54,6 @@ function greeting(hour: number) {
 /** The payoff screen: how the month is going, in one scroll. */
 function DashboardScreen() {
   const t = useT();
-  const notifications = useNotificationStore((s) => s.items);
-  const [notificationTime, setNotificationTime] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNotificationTime(Date.now()), 15_000);
-    return () => clearInterval(timer);
-  }, []);
-  const unreadCount = notifications.filter((item) => !item.read && (!item.reminder || item.at <= notificationTime)).length;
   const router = useRouter();
   const openFromMenu = useOpenFromMenu();
   const user = useSessionStore((state) => state.user);
@@ -108,15 +101,7 @@ function DashboardScreen() {
               style={styles.eye}>
               {theme.isDark ? <Sun size={22} color="#888" /> : <Moon size={22} color="#888" />}
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('Notifications') + (unreadCount ? ` (${unreadCount})` : '')}
-              hitSlop={10}
-              onPress={() => router.push('/notifications')}
-              style={styles.eye}>
-              <Bell size={22} color="#888" />
-              {unreadCount > 0 && <View style={{ position: 'absolute', top: 0, right: 0, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' }}><Txt style={{ fontSize: 10, lineHeight: 14 }} color={theme.onAccent}>{unreadCount > 99 ? '99+' : unreadCount}</Txt></View>}
-            </Pressable>
+            <NotificationButton />
             <Pressable
               accessibilityRole="switch"
               accessibilityState={{ checked: amountsHidden }}
