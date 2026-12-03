@@ -34,7 +34,7 @@ export function HomeSpendingSummary({ data, month, onAddExpense }: { data: Dashb
   const pace = budgetPace(displayedMonth, data.today.date, overall.budget === null ? null : amountNumber(overall.budget), amountNumber(overall.spent));
   // Flat soft white, not glass: the two headline cards read the same on every platform.
   const softCard = {
-    backgroundColor: theme.isDark ? theme.surface : '#FBFCFD',
+    backgroundColor: theme.isDark ? theme.surface : 'rgba(255, 255, 255, 0.9)',
     borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
   };
   const onAccentMuted = rgba(theme.text, 0.75);

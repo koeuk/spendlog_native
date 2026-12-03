@@ -23,7 +23,7 @@ export function Card({ children, style, row = false, padded = true }: CardProps)
         styles.card,
         {
           borderRadius: row ? radius.row : radius.card,
-          backgroundColor: theme.isDark ? theme.surface : '#FBFCFD',
+          backgroundColor: theme.isDark ? theme.surface : 'rgba(255, 255, 255, 0.9)',
           borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
         },
         padded && { padding: space.lg },

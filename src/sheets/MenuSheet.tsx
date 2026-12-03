@@ -1,7 +1,8 @@
-import { Bot, ChartNoAxesColumn, CircleHelp, Flame, Handshake, Landmark, NotebookPen, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Search, Bot, ChartNoAxesColumn, CircleHelp, Flame, Handshake, Landmark, NotebookPen, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
-import { ListRow } from '@/components/ListRow';
+import { Input } from '@/components/Input';
 import { Segmented } from '@/components/Segmented';
 import { Sheet, type SheetRef } from '@/components/Sheet';
 import { Txt } from '@/components/Txt';
@@ -55,35 +56,72 @@ export function MenuSheet({ sheetRef, onDismiss }: { sheetRef: SheetRef; onDismi
   const setMode = useThemeStore((state) => state.setMode);
   const locale = useLocaleStore((state) => state.locale);
   const setLocale = useLocaleStore((state) => state.setLocale);
-  const rows = ENTRIES.filter((entry) => (entry.permission ? userCan(user, entry.permission) : !entry.admin || !!user?.is_admin));
+  const [query, setQuery] = useState('');
+  // Three tiles to a row, sized from the measured width so the gaps never push one onto the next line.
+  const [gridWidth, setGridWidth] = useState(0);
+  const tileWidth = gridWidth ? Math.floor((gridWidth - GAP * 2) / 3) : undefined;
+  const needle = query.trim().toLowerCase();
+  const rows = ENTRIES.filter((entry) => (entry.permission ? userCan(user, entry.permission) : !entry.admin || !!user?.is_admin)).filter(
+    (entry) => !needle || t(entry.label).toLowerCase().includes(needle) || entry.label.toLowerCase().includes(needle),
+  );
 
   return (
     <Sheet sheetRef={sheetRef} title={t('Menu')} onDismiss={onDismiss}>
       <View>
+        <Input
+          sheet
+          placeholder={t('Search')}
+          value={query}
+          onChangeText={setQuery}
+          left={<Search size={18} color={theme.faint(0.45)} />}
+          accessibilityLabel={t('Search')}
+          containerStyle={styles.search}
+        />
+        {rows.length === 0 ? (
+          <Txt faint={0.5} style={styles.empty}>
+            {t('Nothing matches.')}
+          </Txt>
+        ) : null}
         {GROUPS.map((group) => {
           const entries = rows.filter((entry) => entry.group === group);
           if (!entries.length) return null;
           return (
             <View key={group} style={styles.group}>
               <Txt variant="caption" weight="semibold" faint={0.5} style={styles.groupTitle}>{t(group)}</Txt>
-              {entries.map((entry, index) => {
-                const Icon = entry.icon;
-                return (
-                  <ListRow
-                    key={entry.screen}
-                    leading={<Icon size={22} color={theme.faint(0.75)} />}
-                    title={t(entry.label)}
-                    chevron
-                    divider={index < entries.length - 1}
-                    onPress={() => {
-                      // Close first, then go: the sheet lives above the navigator,
-                      // so leaving it open would strand it over the new screen.
-                      sheetRef.current?.dismiss();
-                      open(entry.branch, entry.screen);
-                    }}
-                  />
-                );
-              })}
+              <View style={styles.grid} onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>
+                {entries.map((entry) => {
+                  const Icon = entry.icon;
+                  return (
+                    <Pressable
+                      key={entry.screen}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(entry.label)}
+                      onPress={() => {
+                        // Close first, then go: the sheet lives above the navigator,
+                        // so leaving it open would strand it over the new screen.
+                        sheetRef.current?.dismiss();
+                        setQuery('');
+                        open(entry.branch, entry.screen);
+                      }}
+                      style={({ pressed }) => [
+                        styles.tile,
+                        tileWidth ? { width: tileWidth } : null,
+                        {
+                          backgroundColor: theme.isDark ? theme.surface : 'rgba(255, 255, 255, 0.9)',
+                          borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
+                          opacity: pressed ? 0.7 : 1,
+                        },
+                      ]}>
+                      <View style={[styles.tileIcon, { backgroundColor: theme.accentSoft }]}>
+                        <Icon size={22} color={theme.accent} />
+                      </View>
+                      <Txt variant="label" weight="medium" numberOfLines={2} style={styles.tileLabel}>
+                        {t(entry.label)}
+                      </Txt>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           );
         })}
@@ -109,8 +147,16 @@ export function MenuSheet({ sheetRef, onDismiss }: { sheetRef: SheetRef; onDismi
   );
 }
 
+const GAP = 10;
+
 const styles = StyleSheet.create({
   group: { marginBottom: 16 },
+  search: { marginBottom: 12 },
+  empty: { textAlign: 'center', paddingVertical: 16 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  tile: { width: '30%', aspectRatio: 1.05, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 },
+  tileIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  tileLabel: { textAlign: 'center' },
   groupTitle: { paddingTop: 4, paddingBottom: 6 },
   themeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 56 },
   themeLabel: { flex: 1 },

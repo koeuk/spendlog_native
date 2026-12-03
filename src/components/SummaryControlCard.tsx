@@ -49,7 +49,7 @@ export function SummaryControlCard({
   const visibleCards = cards.filter((c) => c.visible && c.id !== "today");
   if (visibleCards.length === 0) return null;
 
-  const tileBg = theme.isDark ? theme.surface : "#FBFCFD";
+  const tileBg = theme.isDark ? theme.surface : "rgba(255, 255, 255, 0.9)";
   const tileBorder = theme.isDark
     ? "rgba(255, 255, 255, 0.08)"
     : "rgba(15, 23, 42, 0.06)";
