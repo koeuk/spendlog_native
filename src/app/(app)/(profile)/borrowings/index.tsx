@@ -13,14 +13,19 @@ import { Segmented } from '@/components/Segmented';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
 import { useTabBarInset } from '@/components/TabBar';
-import { useBorrowingSummary, useBorrowings } from '@/hooks/borrowings';
+import { useBorrowingSummary, useBorrowings, useDeleteBorrowing } from '@/hooks/borrowings';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { useT } from '@/i18n';
+import { useCan } from '@/store/permissions';
 import { layout, radius } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { formatMoney } from '@/utils/money';
 
 /** Money owed to friends, family, a bank, with what has been paid back. */
 export default function BorrowingsScreen() {
+  const canDelete = useCan('borrowings.delete');
+  const remove = useDeleteBorrowing();
+  const confirmDelete = useConfirmDelete();
   const t = useT();
   const theme = useTheme();
   const tabBarInset = useTabBarInset();
@@ -94,7 +99,11 @@ export default function BorrowingsScreen() {
           }
           renderItem={({ item: borrowing, index }) => (
             <Card padded={false} style={[styles.rowCard, index === 0 && styles.firstRow, index === list.items.length - 1 && styles.lastRow]}>
-              <BorrowingRow borrowing={borrowing} onPress={() => router.push(`/borrowings/${borrowing.uuid}`)} />
+              <BorrowingRow
+                borrowing={borrowing}
+                onPress={() => router.push(`/borrowings/${borrowing.uuid}`)}
+                onLongPress={canDelete ? () => void confirmDelete({ title: 'Delete this borrowing?', message: 'Its repayments go with it. This cannot be undone.', success: 'Borrowing deleted.', run: () => remove.mutateAsync(borrowing.uuid) }) : undefined}
+              />
             </Card>
           )}
           ListEmptyComponent={

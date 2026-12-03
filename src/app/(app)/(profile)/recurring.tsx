@@ -14,7 +14,8 @@ import { Segmented } from '@/components/Segmented';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
 import { FREQUENCIES } from '@/forms/RecurringForm';
-import { useRecurringRules } from '@/hooks/recurring';
+import { useDeleteRecurring, useRecurringRules } from '@/hooks/recurring';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { useT } from '@/i18n';
 import { useLocaleStore } from '@/store/locale';
 import { layout } from '@/theme/tokens';
@@ -30,6 +31,8 @@ export default function RecurringScreen() {
   const t = useT();
   const theme = useTheme();
   const router = useRouter();
+  const remove = useDeleteRecurring();
+  const confirmDelete = useConfirmDelete();
   const locale = useLocaleStore((state) => state.locale);
   const [kind, setKind] = useState<KindFilter>('all');
   const rules = useRecurringRules(kind === 'all' ? undefined : kind);
@@ -87,6 +90,7 @@ export default function RecurringScreen() {
                 }
                 divider={index < rules.data.length - 1}
                 onPress={() => open(rule)}
+                onLongPress={() => void confirmDelete({ title: 'Delete this rule?', message: 'The rows it already wrote stay.', success: 'Recurring rule deleted.', run: () => remove.mutateAsync(rule.uuid) })}
               />
             ))}
           </Card>

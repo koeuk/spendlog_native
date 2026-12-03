@@ -10,7 +10,8 @@ import { ListRow } from '@/components/ListRow';
 import { Screen } from '@/components/Screen';
 import { useSheet } from '@/components/Sheet';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
-import { useCategories } from '@/hooks/categories';
+import { useCategories, useDeleteCategory } from '@/hooks/categories';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { useT } from '@/i18n';
 import { CategoryFormSheet } from '@/sheets/CategoryFormSheet';
 import { useCan } from '@/store/permissions';
@@ -22,6 +23,8 @@ export default function CategoriesScreen() {
   const t = useT();
   const canCreate = useCan('categories.create');
   const canEdit = useCan('categories.manage');
+  const remove = useDeleteCategory();
+  const confirmDelete = useConfirmDelete();
   const categories = useCategories({ sort: 'name' });
   const sheet = useSheet();
   const [editing, setEditing] = useState<Category | null>(null);
@@ -58,6 +61,7 @@ export default function CategoriesScreen() {
                 chevron={canEdit}
                 divider={index < categories.data.length - 1}
                 onPress={canEdit ? () => open(category) : undefined}
+                onLongPress={canEdit ? () => void confirmDelete({ title: 'Delete this category?', message: 'A category still used by expenses or budgets cannot be deleted.', success: 'Category deleted successfully.', run: () => remove.mutateAsync(category.uuid) }) : undefined}
               />
             ))}
           </Card>

@@ -10,7 +10,8 @@ import { ListRow } from '@/components/ListRow';
 import { Screen } from '@/components/Screen';
 import { useSheet } from '@/components/Sheet';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
-import { useIncomeSourceCatalog } from '@/hooks/incomes';
+import { useDeleteIncomeSource, useIncomeSourceCatalog } from '@/hooks/incomes';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { useT } from '@/i18n';
 import { IncomeSourceFormSheet } from '@/sheets/IncomeSourceFormSheet';
 import { layout } from '@/theme/tokens';
@@ -31,6 +32,8 @@ export default function IncomeSourcesScreen() {
   const t = useT();
   const theme = useTheme();
   const sources = useIncomeSourceCatalog();
+  const remove = useDeleteIncomeSource();
+  const confirmDelete = useConfirmDelete();
   const sheet = useSheet();
   const [editing, setEditing] = useState<IncomeSource | null>(null);
 
@@ -73,6 +76,7 @@ export default function IncomeSourcesScreen() {
                 chevron
                 divider={index < sources.data.length - 1}
                 onPress={() => open(source)}
+                onLongPress={() => void confirmDelete({ title: 'Remove this source?', message: source.uses === 0 ? 'It is not used by anything.' : 'It stops being offered. The money filed under it keeps the name.', confirmLabel: 'Remove', success: 'Source removed.', run: () => remove.mutateAsync(source.uuid) })}
               />
             ))}
           </Card>

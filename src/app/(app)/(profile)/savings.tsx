@@ -16,7 +16,8 @@ import { Screen } from '@/components/Screen';
 import { useSheet } from '@/components/Sheet';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
-import { useSavingsEntries, useSavingsGoals, useSavingsPlan, useSavingsSummary } from '@/hooks/savings';
+import { useDeleteSavingsEntry, useDeleteSavingsGoal, useSavingsEntries, useSavingsGoals, useSavingsPlan, useSavingsSummary } from '@/hooks/savings';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { SavingsGoalSheet } from '@/sheets/SavingsGoalSheet';
 import { useCan } from '@/store/permissions';
 import { useT } from '@/i18n';
@@ -44,6 +45,10 @@ export default function SavingsScreen() {
   const goalSheet = useSheet();
   const [goal, setGoal] = useState<SavingsGoal | null>(null);
   const canCreate = useCan('savings.create');
+  const canDelete = useCan('savings.delete');
+  const removeGoal = useDeleteSavingsGoal();
+  const removeEntry = useDeleteSavingsEntry();
+  const confirmDelete = useConfirmDelete();
   const openGoal = (next: SavingsGoal | null) => {
     setGoal(next);
     goalSheet.present();
@@ -163,6 +168,7 @@ export default function SavingsScreen() {
                 trailingColor={g.percent >= 100 ? theme.accent : undefined}
                 divider={index < all.length - 1}
                 onPress={() => openGoal(g)}
+                onLongPress={canDelete ? () => void confirmDelete({ title: 'Delete this goal?', success: 'Goal deleted.', run: () => removeGoal.mutateAsync(g.uuid) }) : undefined}
               />
             ))
           )}
@@ -190,6 +196,7 @@ export default function SavingsScreen() {
                   trailingColor={deposit ? theme.accent : theme.errorInk}
                   divider={index < entries.data.length - 1}
                   onPress={() => openEntry(entry)}
+                  onLongPress={() => void confirmDelete({ title: 'Delete this entry?', message: 'This cannot be undone.', success: 'Entry deleted.', run: () => removeEntry.mutateAsync(entry.uuid) })}
                 />
               );
             })}

@@ -17,6 +17,7 @@ import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { StylePicker } from '@/components/StylePicker';
 import { useDeleteNoteType, useNoteTypes, useSaveNoteType } from '@/hooks/notes';
 import { useForm } from '@/hooks/useForm';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { useT } from '@/i18n';
 import { useCan } from '@/store/permissions';
 import { toast } from '@/store/toast';
@@ -30,6 +31,9 @@ function NoteTypesScreen() {
   const types = useNoteTypes();
   const canCreate = useCan('notes.create');
   const canEdit = useCan('notes.update');
+  const canDelete = useCan('notes.delete');
+  const remove = useDeleteNoteType();
+  const confirmDelete = useConfirmDelete();
   const sheet = useSheet();
   const [editing, setEditing] = useState<NoteType | null>(null);
   const open = (type: NoteType | null) => {
@@ -68,6 +72,7 @@ function NoteTypesScreen() {
                   chevron={editable}
                   divider={index < all.length - 1}
                   onPress={editable ? () => open(type) : undefined}
+                  onLongPress={canDelete && type.custom ? () => void confirmDelete({ title: 'Delete this note type?', message: 'Notes filed under it keep their text and lose the type.', success: 'Note type deleted.', run: () => remove.mutateAsync(type.uuid) }) : undefined}
                 />
               );
             })}

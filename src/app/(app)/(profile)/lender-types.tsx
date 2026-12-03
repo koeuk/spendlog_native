@@ -11,7 +11,8 @@ import { RequirePermission } from '@/components/RequirePermission';
 import { Screen } from '@/components/Screen';
 import { useSheet } from '@/components/Sheet';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
-import { useLenderTypes } from '@/hooks/borrowings';
+import { useDeleteLenderType, useLenderTypes } from '@/hooks/borrowings';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { useT } from '@/i18n';
 import { LenderTypeSheet } from '@/sheets/LenderTypeSheet';
 import { useCan } from '@/store/permissions';
@@ -24,6 +25,9 @@ function LenderTypesScreen() {
   const types = useLenderTypes();
   const canCreate = useCan('borrowings.create');
   const canEdit = useCan('borrowings.update');
+  const canDelete = useCan('borrowings.delete');
+  const remove = useDeleteLenderType();
+  const confirmDelete = useConfirmDelete();
   const sheet = useSheet();
   const [editing, setEditing] = useState<LenderTypeOption | null>(null);
 
@@ -60,6 +64,7 @@ function LenderTypesScreen() {
                 chevron={canEdit}
                 divider={index < all.length - 1}
                 onPress={canEdit ? () => open(type) : undefined}
+                onLongPress={canDelete && !type.default ? () => void confirmDelete({ title: 'Remove this lender type?', message: 'Borrowings already filed under it keep their type and amounts.', confirmLabel: 'Remove', success: 'Lender type removed.', run: () => remove.mutateAsync(type.id) }) : undefined}
               />
             ))}
           </Card>

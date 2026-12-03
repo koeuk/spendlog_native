@@ -29,11 +29,12 @@ export function lenderIcon(type: LenderType): LucideIcon {
 interface BorrowingRowProps {
   borrowing: Borrowing;
   onPress: () => void;
+  onLongPress?: () => void;
   divider?: boolean;
 }
 
 /** One debt: who, what is still owed, and how far along the repayments are. */
-export function BorrowingRow({ borrowing, onPress, divider = false }: BorrowingRowProps) {
+export function BorrowingRow({ borrowing, onPress, onLongPress, divider = false }: BorrowingRowProps) {
   const t = useT();
   const theme = useTheme();
   const locale = useLocaleStore((state) => state.locale);
@@ -51,6 +52,7 @@ export function BorrowingRow({ borrowing, onPress, divider = false }: BorrowingR
       accessibilityRole="button"
       accessibilityLabel={borrowing.lender}
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ pressed }) => [styles.row, divider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline }, pressed && { opacity: 0.7 }]}>
       <View style={styles.top}>
         <IconDisc icon={borrowing.settled ? CircleCheck : lenderIcon(borrowing.lender_type)} color={tint} />

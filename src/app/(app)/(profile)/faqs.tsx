@@ -11,6 +11,8 @@ import { useSheet } from '@/components/Sheet';
 import { SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
 import { useFaqs } from '@/hooks/overview';
+import { useDeleteFaq } from '@/hooks/admin';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { useT } from '@/i18n';
 import { FaqSheet } from '@/sheets/FaqSheet';
 import { layout } from '@/theme/tokens';
@@ -21,6 +23,8 @@ export default function FaqsSettingsScreen() {
   const t = useT();
   const faqs = useFaqs(true);
   const faqSheet = useSheet();
+  const remove = useDeleteFaq();
+  const confirmDelete = useConfirmDelete();
   const [editing, setEditing] = useState<Faq | null>(null);
 
   const open = (faq: Faq | null) => {
@@ -54,6 +58,7 @@ export default function FaqsSettingsScreen() {
                 chevron
                 divider={index < all.length - 1}
                 onPress={() => open(faq)}
+                onLongPress={() => void confirmDelete({ title: 'Delete this question?', success: 'Deleted.', run: () => remove.mutateAsync(faq.uuid) })}
               />
             ))
           )}

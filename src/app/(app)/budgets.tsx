@@ -15,7 +15,8 @@ import { Screen } from '@/components/Screen';
 import { useSheet } from '@/components/Sheet';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
-import { useBudgetSummary } from '@/hooks/budgets';
+import { useBudgetSummary, useDeleteBudget } from '@/hooks/budgets';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { BudgetSheet } from '@/sheets/BudgetSheet';
@@ -58,6 +59,8 @@ function BudgetsScreen() {
     }
   };
   const canCreate = useCan('budgets.create');
+  const remove = useDeleteBudget();
+  const confirmDelete = useConfirmDelete();
   const canUpdate = useCan('budgets.update');
   const canDelete = useCan('budgets.delete');
   /** A row opens the sheet only when there is something the account may do there. */
@@ -172,6 +175,7 @@ function BudgetsScreen() {
                     line={line}
                     divider={index < lines.length - 1}
                     onPress={canOpen(line.budget) ? () => open(line) : undefined}
+                    onLongPress={canDelete && line.budget_uuid ? () => void confirmDelete({ title: 'Remove this budget?', confirmLabel: 'Remove', success: 'Budget removed successfully.', run: () => remove.mutateAsync(line.budget_uuid as string) }) : undefined}
                   />
                 ))
               )}
@@ -204,7 +208,7 @@ function StatusLabel({ status }: { status: BudgetLine['status'] }) {
   );
 }
 
-function BudgetRow({ line, divider, onPress }: { line: BudgetLine; divider: boolean; onPress?: () => void }) {
+function BudgetRow({ line, divider, onPress, onLongPress }: { line: BudgetLine; divider: boolean; onPress?: () => void; onLongPress?: () => void }) {
   const t = useT();
   const theme = useTheme();
   const color = statusColor(line.status);
@@ -213,7 +217,8 @@ function BudgetRow({ line, divider, onPress }: { line: BudgetLine; divider: bool
       accessibilityRole="button"
       accessibilityLabel={line.name}
       onPress={onPress}
-      disabled={!onPress}
+      onLongPress={onLongPress}
+      disabled={!onPress && !onLongPress}
       style={({ pressed }) => [styles.row, divider && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline }, pressed && { opacity: 0.7 }]}>
       <View style={styles.rowTop}>
         <CategoryBadge color={line.color} icon={line.icon} size={38} />
