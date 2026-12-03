@@ -1,8 +1,9 @@
-import { Search, Bot, ChartNoAxesColumn, CircleHelp, Flame, Handshake, Landmark, NotebookPen, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
+import { LogOut, Search, Bot, ChartNoAxesColumn, CircleHelp, Flame, Handshake, Landmark, NotebookPen, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { Input } from '@/components/Input';
+import { PillButton } from '@/components/PillButton';
 import { Segmented } from '@/components/Segmented';
 import { Sheet, type SheetRef } from '@/components/Sheet';
 import { Txt } from '@/components/Txt';
@@ -12,6 +13,7 @@ import { LOCALES, useLocaleStore } from '@/store/locale';
 import { userCan, type Permission } from '@/store/permissions';
 import { useSessionStore } from '@/store/session';
 import { useThemeStore } from '@/store/theme';
+import { confirm } from '@/utils/confirm';
 import { useTheme } from '@/theme/useTheme';
 
 interface Entry {
@@ -54,6 +56,13 @@ export function MenuSheet({ sheetRef, onDismiss }: { sheetRef: SheetRef; onDismi
   const open = useOpenFromMenu();
   const user = useSessionStore((state) => state.user);
   const setMode = useThemeStore((state) => state.setMode);
+  const signOut = useSessionStore((state) => state.signOut);
+  const leave = async () => {
+    const ok = await confirm({ title: t('Sign out?'), message: t('Only this device is signed out.'), confirmLabel: t('Sign out') });
+    if (!ok) return;
+    sheetRef.current?.dismiss();
+    await signOut();
+  };
   const locale = useLocaleStore((state) => state.locale);
   const setLocale = useLocaleStore((state) => state.setLocale);
   const [query, setQuery] = useState('');
@@ -130,6 +139,7 @@ export function MenuSheet({ sheetRef, onDismiss }: { sheetRef: SheetRef; onDismi
           </Txt>
           <Switch value={theme.isDark} onValueChange={(on) => setMode(on ? 'dark' : 'light')} trackColor={{ true: theme.accent }} thumbColor="#FFFFFF" />
         </View>
+        <PillButton label={t('Sign out')} icon={LogOut} variant="danger" onPress={() => void leave()} block style={styles.signOut} />
       </View>
     </Sheet>
   );
@@ -140,6 +150,7 @@ const GAP = 10;
 const styles = StyleSheet.create({
   group: { marginBottom: 16 },
   search: { marginBottom: 12 },
+  signOut: { marginTop: 16 },
   empty: { textAlign: 'center', paddingVertical: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   tile: { width: '22%', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10 },
