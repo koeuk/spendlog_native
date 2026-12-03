@@ -3,6 +3,7 @@ import { Eye, EyeOff, Scale } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AmountEye } from '@/components/AmountEye';
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
@@ -23,7 +24,7 @@ import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { SummaryControlCard } from '@/components/SummaryControlCard';
 import { ManageCardsSheet } from '@/sheets/ManageCardsSheet';
-import { useAmountsStore, useMoney } from '@/store/amounts';
+import { useAmountsStore, useCardHidden, useMoney } from '@/store/amounts';
 import { useDashboardCardsStore, type SummaryCardId } from '@/store/dashboardCards';
 import { useLocaleStore } from '@/store/locale';
 import { useSessionStore } from '@/store/session';
@@ -148,6 +149,10 @@ function DashboardBody({
   const t = useT();
   // Masked while the hide-amounts toggle is on.
   const formatMoney = useMoney();
+  // The month and net worth cards can also be hidden with their own eye.
+  const monthMoney = useMoney('month');
+  const worthMoney = useMoney('netWorth');
+  const worthHidden = useCardHidden('netWorth');
   const health = data.financial_health;
   const theme = useTheme();
   const router = useRouter();
@@ -249,10 +254,13 @@ function DashboardBody({
   return (
     <>
       <Card style={[styles.section, styles.summaryCard, { borderColor: theme.hairline }]}>
-        <Txt variant="label" faint={0.6}>
-          {isCurrent ? t('This month') : monthLabel(month, locale)}
-        </Txt>
-        <Txt variant="display">{formatMoney(overall.spent)}</Txt>
+        <View style={styles.rowBetween}>
+          <Txt variant="label" faint={0.6}>
+            {isCurrent ? t('This month') : monthLabel(month, locale)}
+          </Txt>
+          <AmountEye card="month" />
+        </View>
+        <Txt variant="display">{monthMoney(overall.spent)}</Txt>
         {overall.budget === null ? (
           <View style={styles.budgetRow}>
             <Txt faint={0.55} style={styles.grow}>
@@ -266,11 +274,11 @@ function DashboardBody({
             <View style={styles.budgetRow}>
               <Txt variant="label" color={overall.status === 'over' ? theme.errorInk : theme.faint(0.6)} style={styles.grow}>
                 {overall.status === 'over'
-                  ? t(':amount over budget', { amount: formatMoney(overall.remaining) })
-                  : t(':amount left', { amount: formatMoney(overall.remaining) })}
+                  ? t(':amount over budget', { amount: monthMoney(overall.remaining) })
+                  : t(':amount left', { amount: monthMoney(overall.remaining) })}
               </Txt>
               <Txt variant="label" faint={0.6}>
-                {t('of')} {formatMoney(overall.budget)}
+                {t('of')} {monthMoney(overall.budget)}
               </Txt>
             </View>
           </>
@@ -300,6 +308,7 @@ function DashboardBody({
             <View style={styles.sliceName}>
               <Scale size={18} color={theme.faint(0.6)} />
               <Txt variant="heading">{t('Net worth')}</Txt>
+              <AmountEye card="netWorth" />
             </View>
             <View style={[styles.badge, { backgroundColor: `${BADGE[health.badge_color]}22` }]}>
               <Txt variant="label" weight="semibold" color={BADGE[health.badge_color]}>
@@ -307,22 +316,22 @@ function DashboardBody({
               </Txt>
             </View>
           </View>
-          <Txt variant="xl" color={isNegative(health.net_worth) ? theme.errorInk : theme.text}>
-            {formatMoney(health.net_worth, 'signed')}
+          <Txt variant="xl" color={isNegative(health.net_worth) && !worthHidden ? theme.errorInk : theme.text}>
+            {worthMoney(health.net_worth, 'signed')}
           </Txt>
           <View style={styles.rowBetween}>
             <Pressable accessibilityRole="link" onPress={() => router.push('/savings')} style={styles.grow}>
               <Txt variant="label" faint={0.55}>
                 {t('Savings')}
               </Txt>
-              <Txt weight="semibold">{formatMoney(health.total_savings, 'signed')}</Txt>
+              <Txt weight="semibold">{worthMoney(health.total_savings, 'signed')}</Txt>
             </Pressable>
             <Pressable accessibilityRole="link" onPress={() => router.push('/borrowings')} style={styles.grow}>
               <Txt variant="label" faint={0.55}>
                 {t('Still owed')}
               </Txt>
-              <Txt weight="semibold" color={amountNumber(health.total_debt) > 0 ? theme.errorInk : theme.text}>
-                {formatMoney(health.total_debt)}
+              <Txt weight="semibold" color={amountNumber(health.total_debt) > 0 && !worthHidden ? theme.errorInk : theme.text}>
+                {worthMoney(health.total_debt)}
               </Txt>
             </Pressable>
           </View>

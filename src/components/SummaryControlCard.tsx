@@ -2,9 +2,10 @@ import { useRouter } from "expo-router";
 import { ChevronRight, Settings } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { AmountEye } from "@/components/AmountEye";
 import { ProgressBar } from "@/components/ProgressBar";
 import { Txt } from "@/components/Txt";
-import { useMoney } from '@/store/amounts';
+import { useCardHidden, useMoney } from '@/store/amounts';
 import { useT } from "@/i18n";
 import {
   useDashboardCardsStore,
@@ -37,8 +38,13 @@ export function SummaryControlCard({
   onOpenManage,
 }: SummaryControlCardProps) {
   const t = useT();
-  // Masked while the dashboard's hide-amounts toggle is on.
-  const formatMoney = useMoney();
+  // Each tile is masked by the switch for all amounts or by its own eye.
+  const todayMoney = useMoney("today");
+  const balanceMoney = useMoney("balance");
+  const savingsMoney = useMoney("savings");
+  const incomeMoney = useMoney("income");
+  // A hidden balance should not give its sign away in red.
+  const balanceHidden = useCardHidden("balance");
   const theme = useTheme();
   const router = useRouter();
   const cards = useDashboardCardsStore((state) => state.cards);
@@ -67,11 +73,14 @@ export function SummaryControlCard({
               { backgroundColor: tileBg, borderColor: tileBorder },
             ]}
           >
-            <Txt variant="label" faint={0.6}>
-              {t("Today")}
-            </Txt>
+            <View style={styles.rowBetween}>
+              <Txt variant="label" faint={0.6}>
+                {t("Today")}
+              </Txt>
+              <AmountEye card="today" />
+            </View>
             <Txt variant="xl" numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(data.today.total)}
+              {todayMoney(data.today.total)}
             </Txt>
           </View>
         );
@@ -84,19 +93,22 @@ export function SummaryControlCard({
               { backgroundColor: tileBg, borderColor: tileBorder },
             ]}
           >
-            <Txt variant="label" faint={0.6}>
-              {t("Balance")}
-            </Txt>
+            <View style={styles.rowBetween}>
+              <Txt variant="label" faint={0.6}>
+                {t("Balance")}
+              </Txt>
+              <AmountEye card="balance" />
+            </View>
             <Txt
               variant="xl"
-              color={negativeBalance ? theme.errorInk : theme.text}
+              color={negativeBalance && !balanceHidden ? theme.errorInk : theme.text}
               numberOfLines={1}
               adjustsFontSizeToFit
             >
-              {formatMoney(data.balance, "signed")}
+              {balanceMoney(data.balance, "signed")}
             </Txt>
             <Txt variant="caption" faint={0.5} numberOfLines={1}>
-              {t("From last month")} {formatMoney(data.carryover, "signed")}
+              {t("From last month")} {balanceMoney(data.carryover, "signed")}
             </Txt>
           </View>
         );
@@ -118,14 +130,17 @@ export function SummaryControlCard({
                 <Txt variant="label" faint={0.6}>
                   {t("Savings")}
                 </Txt>
-                <ChevronRight size={16} color={theme.faint(0.3)} />
+                <View style={styles.tileActions}>
+                  <AmountEye card="savings" />
+                  <ChevronRight size={16} color={theme.faint(0.3)} />
+                </View>
               </View>
               <Txt variant="xl" numberOfLines={1} adjustsFontSizeToFit>
-                {formatMoney(data.savings.saved_this_month)}
+                {savingsMoney(data.savings.saved_this_month)}
               </Txt>
               <Txt variant="caption" faint={0.5} numberOfLines={1}>
                 {t("Total saved")}{" "}
-                {formatMoney(data.savings.total_saved, "signed")}
+                {savingsMoney(data.savings.total_saved, "signed")}
               </Txt>
               {plannedSavings ? (
                 <ProgressBar
@@ -156,10 +171,13 @@ export function SummaryControlCard({
                 <Txt variant="label" faint={0.6}>
                   {t("Income")}
                 </Txt>
-                <ChevronRight size={16} color={theme.faint(0.3)} />
+                <View style={styles.tileActions}>
+                  <AmountEye card="income" />
+                  <ChevronRight size={16} color={theme.faint(0.3)} />
+                </View>
               </View>
               <Txt variant="xl" numberOfLines={1} adjustsFontSizeToFit>
-                {formatMoney(data.income.total)}
+                {incomeMoney(data.income.total)}
               </Txt>
               {topSource ? (
                 <Txt variant="caption" faint={0.5} numberOfLines={1}>
@@ -256,6 +274,11 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     gap: 4,
     justifyContent: "center",
+  },
+  tileActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   rowBetween: {
     flexDirection: "row",
