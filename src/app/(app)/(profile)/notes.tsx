@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Eye, NotebookPen, Search, Settings2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { apiErrorMessage } from '@/api/client';
 import { Card } from '@/components/Card';
@@ -13,7 +13,7 @@ import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { ListRow } from '@/components/ListRow';
 import { RequirePermission } from '@/components/RequirePermission';
-import { Screen, ScreenList } from '@/components/Screen';
+import { Screen } from '@/components/Screen';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { useTabBarInset } from '@/components/TabBar';
 import { Txt } from '@/components/Txt';
@@ -68,7 +68,7 @@ function NotesScreen() {
       <Screen
         padded={false}
         header={<Header title={t('Notes')} back right={<IconButton icon={Settings2} onPress={() => openFromMenu('(profile)', 'note-types')} accessibilityLabel={t('Note types')} />} />}>
-        <ScreenList
+        <FlatList
           data={groups}
           keyExtractor={(group) => group.key}
           contentContainerStyle={[styles.list, { paddingBottom: layout.fabClearance + tabBarInset }]}

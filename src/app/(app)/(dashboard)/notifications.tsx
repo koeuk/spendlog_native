@@ -1,12 +1,12 @@
 import { Bell, CheckCheck, Flame, Landmark, Receipt, Wallet } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { FlatList, Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Header } from '@/components/Header';
 import { Input } from '@/components/Input';
 import { PillButton } from '@/components/PillButton';
-import { Screen, ScreenList } from '@/components/Screen';
+import { Screen } from '@/components/Screen';
 import { EmptyState } from '@/components/States';
 import { Txt } from '@/components/Txt';
 import { useT } from '@/i18n';
@@ -59,7 +59,7 @@ export default function NotificationsScreen() {
   };
   return (
     <Screen header={<Header title={t('Notifications')} back right={<PillButton label={t('Settings')} size="sm" variant="ghost" onPress={() => showSettings(!settings)} />} />}>
-      <ScreenList
+      <FlatList
         data={visible}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.content}

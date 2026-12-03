@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { Users } from 'lucide-react-native';
-import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { Header } from '@/components/Header';
 import { ListRow } from '@/components/ListRow';
-import { Screen, ScreenList } from '@/components/Screen';
+import { Screen } from '@/components/Screen';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
 import { useTabBarInset } from '@/components/TabBar';
@@ -32,7 +32,7 @@ export default function AdminUsersScreen() {
   return (
     <>
       <Screen padded={false} header={<Header title={t('Users')} back />}>
-        <ScreenList
+        <FlatList
           data={list.items}
           keyExtractor={(user) => user.uuid}
           contentContainerStyle={[styles.list, { paddingBottom: layout.fabClearance + tabBarInset }]}
