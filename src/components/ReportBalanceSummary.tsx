@@ -63,7 +63,7 @@ function BalanceMetric({ label, card, value }: { label: string; card: AmountCard
   const money = useMoney(card);
   return (
     <Card style={[styles.metric, {
-      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff',
+      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.9)',
       borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
     }]}>
       <View style={styles.metricHeader}><Txt variant="label" color={rgba(theme.text, 0.75)} style={styles.figure}>{label}</Txt><AmountEye card={card} size={14} color={rgba(theme.text, 0.75)} /></View>

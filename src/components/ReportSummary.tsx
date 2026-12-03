@@ -78,7 +78,7 @@ function SummaryCard({ label, card, children, accent = false }: { label: string;
   const theme = useTheme();
   return (
     <Card style={[styles.card, {
-      backgroundColor: accent ? theme.accent : theme.isDark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff',
+      backgroundColor: accent ? theme.accent : theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.9)',
       borderColor: accent ? theme.accent : theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
     }]}>
       <View style={styles.heading}>
