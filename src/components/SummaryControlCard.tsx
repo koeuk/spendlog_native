@@ -225,9 +225,9 @@ export function SummaryControlCard({
           accessibilityLabel={t("Manage cards")}
           onPress={onOpenManage}
           hitSlop={10}
-          style={({ pressed }) => [styles.controlGear, pressed && { opacity: 0.5 }]}
+          style={({ pressed }) => [styles.controlGear, { backgroundColor: theme.accent }, pressed && { opacity: 0.8 }]}
         >
-          <Settings size={20} color={theme.faint(0.45)} />
+          <Settings size={18} color={theme.onAccent} strokeWidth={2.2} />
         </Pressable>
       </View>
 
@@ -256,7 +256,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   controlGear: {
-    padding: 4,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
   },
   tilesContainer: {
     gap: 10,

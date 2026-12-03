@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Eye, EyeOff, Scale } from 'lucide-react-native';
+import { Bell, Eye, EyeOff, Moon, Scale, Sun } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -27,6 +27,7 @@ import { useAmountsStore, useCardHidden, useMoney } from '@/store/amounts';
 import { useDashboardCardsStore, type SummaryCardId } from '@/store/dashboardCards';
 import { useLocaleStore } from '@/store/locale';
 import { useSessionStore } from '@/store/session';
+import { useThemeStore } from '@/store/theme';
 import { layout, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Dashboard, Expense, Granularity } from '@/types/api';
@@ -59,6 +60,8 @@ function DashboardScreen() {
   const [granularity, setGranularity] = useState<Granularity>('month');
   const [breakdownPeriod, setBreakdownPeriod] = useState<Granularity>('month');
   const dashboard = useDashboard(month, month, breakdownPeriod);
+  const theme = useTheme();
+  const setThemeMode = useThemeStore((state) => state.setMode);
   const amountsHidden = useAmountsStore((state) => state.hidden);
   const toggleAmounts = useAmountsStore((state) => state.toggle);
   const at = granularity === 'month' ? month : granularity === 'year' ? month.slice(0, 4) : undefined;
@@ -89,6 +92,22 @@ function DashboardScreen() {
                 {user?.name ?? ''}
               </Txt>
             </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={theme.isDark ? t('Light mode') : t('Dark mode')}
+              hitSlop={10}
+              onPress={() => setThemeMode(theme.isDark ? 'light' : 'dark')}
+              style={styles.eye}>
+              {theme.isDark ? <Sun size={22} color="#888" /> : <Moon size={22} color="#888" />}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('Notifications')}
+              hitSlop={10}
+              onPress={() => router.push('/notifications')}
+              style={styles.eye}>
+              <Bell size={22} color="#888" />
+            </Pressable>
             <Pressable
               accessibilityRole="switch"
               accessibilityState={{ checked: amountsHidden }}

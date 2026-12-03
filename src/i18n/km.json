@@ -759,5 +759,9 @@
   "Your email is already verified.": "អ៊ីមែលរបស់អ្នកបានផ្ទៀងផ្ទាត់រួចហើយ។",
   "We emailed you a new 6-digit code.": "យើងបានផ្ញើកូដ ៦ ខ្ទង់ថ្មីទៅអ៊ីមែលរបស់អ្នក។",
   "That code is not valid. It may have expired — you can request a new one.": "កូដនោះមិនត្រឹមត្រូវទេ។ វាប្រហែលជាផុតកំណត់ហើយ — អ្នកអាចស្នើសុំកូដថ្មី។",
-  "Please wait before retrying.": "សូមរង់ចាំបន្តិចមុនព្យាយាមម្តងទៀត។"
+  "Please wait before retrying.": "សូមរង់ចាំបន្តិចមុនព្យាយាមម្តងទៀត។",
+  "Notifications": "ការជូនដំណឹង",
+  "No notifications yet": "មិនទាន់មានការជូនដំណឹងនៅឡើយទេ",
+  "You're all caught up.": "អ្នកបានមើលទាំងអស់ហើយ។",
+  "Light mode": "របៀបភ្លឺ"
 }
