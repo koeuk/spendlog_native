@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { getReportBalance } from '@/api/endpoints/reports';
 import { useT } from '@/i18n';
-import { useCardHidden, useMoney, type AmountCard } from '@/store/amounts';
+import { useMoney, type AmountCard } from '@/store/amounts';
 import { useTheme } from '@/theme/useTheme';
 import type { Report } from '@/types/api';
 import { rgba } from '@/utils/color';
@@ -52,24 +52,22 @@ export function ReportBalanceSummary({ data }: { data: Report }) {
       </Card>
       <View style={styles.grid}>
         <BalanceMetric label={t('Carryover')} card="reportCarryover" value={ledger.carryover} />
-        <BalanceMetric label={t('Income')} card="reportIncome" value={ledger.income} tone="income" />
+        <BalanceMetric label={t('Income')} card="reportIncome" value={ledger.income} />
       </View>
     </View>
   );
 }
 
-function BalanceMetric({ label, card, value, tone }: { label: string; card: AmountCard; value: string; tone?: 'income' }) {
+function BalanceMetric({ label, card, value }: { label: string; card: AmountCard; value: string }) {
   const theme = useTheme();
   const money = useMoney(card);
-  const hidden = useCardHidden(card);
-  const color = !hidden && tone === 'income' ? theme.accent : theme.text;
   return (
     <Card style={[styles.metric, {
-      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.75)',
-      borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+      backgroundColor: theme.accent,
+      borderColor: theme.accent,
     }]}>
-      <View style={styles.metricHeader}><Txt variant="label" faint={0.55} style={styles.figure}>{label}</Txt><AmountEye card={card} size={14} /></View>
-      <Txt variant="heading" numberOfLines={1} adjustsFontSizeToFit color={color}>
+      <View style={styles.metricHeader}><Txt variant="label" color={rgba(theme.onAccent, 0.75)} style={styles.figure}>{label}</Txt><AmountEye card={card} size={14} color={rgba(theme.onAccent, 0.75)} /></View>
+      <Txt variant="heading" numberOfLines={1} adjustsFontSizeToFit color={theme.onAccent}>
         {money(value, 'signed')}
       </Txt>
     </Card>

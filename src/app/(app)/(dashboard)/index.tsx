@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Eye, EyeOff, Moon, Sun } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AmountEye } from '@/components/AmountEye';
@@ -67,6 +67,20 @@ function DashboardScreen() {
   const report = useReport({ period: granularity, at });
   const openExpense = (expense: Expense | null) => router.push(expense ? { pathname: '/expense-form', params: { uuid: expense.uuid } } : '/expense-form');
 
+  const spendingCard = (
+    <Card style={styles.section}>
+      <Txt variant="heading">{t('Spending')}</Txt>
+      <Segmented options={GRANULARITIES.map((option) => ({ value: option.value, label: t(option.label) }))} value={granularity} onChange={setGranularity} />
+      {report.data ? (
+        <SpendingChart buckets={report.data.series.buckets} label={report.data.series.label} total={report.data.series.total} />
+      ) : report.isError ? (
+        <ErrorState error={report.error} onRetry={() => void report.refetch()} compact />
+      ) : (
+        <Skeleton height={190} rounded={16} />
+      )}
+    </Card>
+  );
+
   return (
     <>
       <Screen
@@ -123,20 +137,10 @@ function DashboardScreen() {
             <ErrorState error={dashboard.error} onRetry={() => void dashboard.refetch()} compact />
           </Card>
         ) : dashboard.data ? (
-          <DashboardBody data={dashboard.data} month={month} onOpenExpense={openExpense} breakdownPeriod={breakdownPeriod} onBreakdownPeriod={setBreakdownPeriod} />
+          <DashboardBody data={dashboard.data} month={month} onOpenExpense={openExpense} breakdownPeriod={breakdownPeriod} onBreakdownPeriod={setBreakdownPeriod} spendingCard={spendingCard} />
         ) : null}
 
-        <Card style={styles.section}>
-          <Txt variant="heading">{t('Spending')}</Txt>
-          <Segmented options={GRANULARITIES.map((option) => ({ value: option.value, label: t(option.label) }))} value={granularity} onChange={setGranularity} />
-          {report.data ? (
-            <SpendingChart buckets={report.data.series.buckets} label={report.data.series.label} total={report.data.series.total} />
-          ) : report.isError ? (
-            <ErrorState error={report.error} onRetry={() => void report.refetch()} compact />
-          ) : (
-            <Skeleton height={190} rounded={16} />
-          )}
-        </Card>
+        {(dashboard.isPending || dashboard.isError || !dashboard.data) && spendingCard}
         <View style={{ height: 8 }} />
       </Screen>
       <Fab onPress={() => openExpense(null)} accessibilityLabel={t('Add expense')} />
@@ -150,12 +154,14 @@ function DashboardBody({
   onOpenExpense,
   breakdownPeriod,
   onBreakdownPeriod,
+  spendingCard,
 }: {
   data: Dashboard;
   month: string;
   onOpenExpense: (expense: Expense | null) => void;
   breakdownPeriod: Granularity;
   onBreakdownPeriod: (period: Granularity) => void;
+  spendingCard: ReactNode;
 }) {
   const t = useT();
   // Masked while the hide-amounts toggle is on.
@@ -322,6 +328,8 @@ function DashboardBody({
         topSource={topSource}
         incomeTotal={incomeTotal}
       />
+
+      {spendingCard}
 
       <Card style={styles.section}>
         <Txt variant="heading">{t('By category')}</Txt>
