@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     height: 52,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: layout.pageInset - 8,
+    paddingHorizontal: layout.pageInset,
   },
   large: {
     flexDirection: 'row',
