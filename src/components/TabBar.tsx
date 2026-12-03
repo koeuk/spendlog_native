@@ -155,6 +155,8 @@ export function useTabBarInset() {
 
 interface Props extends TabBarProps {
   onMenu: () => void;
+  /** While the menu sheet is up, Menu holds the lens. */
+  menuOpen?: boolean;
 }
 
 const LENS_SPRING = { damping: 18, stiffness: 220, overshootClamping: true };
@@ -164,7 +166,7 @@ const LENS_SPRING = { damping: 18, stiffness: 220, overshootClamping: true };
  * selected tab. Drag sideways across it to move the lens. (iOS and Android use
  * the system tab bar instead — see `app/(app)/_layout.tsx`.)
  */
-export function TabBar({ state, emitter, navigateToTab, onMenu }: Props) {
+export function TabBar({ state, emitter, navigateToTab, onMenu, menuOpen = false }: Props) {
   const theme = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -176,7 +178,7 @@ export function TabBar({ state, emitter, navigateToTab, onMenu }: Props) {
   const onMenuScreen = MENU_SCREENS.some(
     (name) => pathname === `/${name}` || pathname.startsWith(`/${name}/`),
   );
-  const activeName = onMenuScreen ? MENU_ROUTE : focused?.name;
+  const activeName = menuOpen || onMenuScreen ? MENU_ROUTE : focused?.name;
   const activeIndex = Math.max(
     0,
     DESTINATIONS.findIndex((d) => d.name === activeName),

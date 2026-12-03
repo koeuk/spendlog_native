@@ -1,7 +1,7 @@
 import { selectionAsync } from 'expo-haptics';
 import { Tabs } from 'expo-router/js-tabs';
 import { NativeTabs } from 'expo-router/native-tabs';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Platform } from 'react-native';
 
 import { useSheet } from '@/components/Sheet';
@@ -29,6 +29,11 @@ export default function AppLayout() {
   const theme = useTheme();
   const t = useT();
   const menu = useSheet();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const openMenu = () => {
+    setMenuOpen(true);
+    menu.present();
+  };
   const clearance = useTabBarClearance();
   const colors = tabColors(theme.isDark);
   const images = useTabIcons(colors);
@@ -43,12 +48,12 @@ export default function AppLayout() {
           // Back from a screen the menu opened returns to the tab it was opened from.
           backBehavior="history"
           screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: theme.ground }, lazy: true }}
-          tabBar={(props) => <TabBar {...props} onMenu={menu.present} />}>
+          tabBar={(props) => <TabBar {...props} onMenu={openMenu} menuOpen={menuOpen} />}>
           {DESTINATIONS.map((d) => (
             <Tabs.Screen key={d.name} name={d.name} />
           ))}
         </Tabs>
-        <MenuSheet sheetRef={menu.ref} />
+        <MenuSheet sheetRef={menu.ref} onDismiss={() => setMenuOpen(false)} />
       </TabBarInsetContext.Provider>
     );
   }
@@ -90,7 +95,7 @@ export default function AppLayout() {
           );
         })}
       </NativeTabs>
-      <MenuSheet sheetRef={menu.ref} />
+      <MenuSheet sheetRef={menu.ref} onDismiss={() => setMenuOpen(false)} />
     </TabBarInsetContext.Provider>
   );
 }

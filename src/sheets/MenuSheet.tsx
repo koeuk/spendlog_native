@@ -43,7 +43,7 @@ const ENTRIES: Entry[] = [
  * one scannable list. Admin rows only appear for admins; the server gates
  * them too, so hiding them is a courtesy, not the security.
  */
-export function MenuSheet({ sheetRef }: { sheetRef: SheetRef }) {
+export function MenuSheet({ sheetRef, onDismiss }: { sheetRef: SheetRef; onDismiss?: () => void }) {
   const t = useT();
   const theme = useTheme();
   const open = useOpenFromMenu();
@@ -54,7 +54,7 @@ export function MenuSheet({ sheetRef }: { sheetRef: SheetRef }) {
   const rows = ENTRIES.filter((entry) => (entry.permission ? userCan(user, entry.permission) : !entry.admin || !!user?.is_admin));
 
   return (
-    <Sheet sheetRef={sheetRef} title={t('Menu')}>
+    <Sheet sheetRef={sheetRef} title={t('Menu')} onDismiss={onDismiss}>
       <View>
         {rows.map((entry) => {
           const Icon = entry.icon;

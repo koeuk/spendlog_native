@@ -1,4 +1,4 @@
-import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, type BottomSheetBackdropProps, type BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
+import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, useBottomSheetTimingConfigs, type BottomSheetBackdropProps, type BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
 import { GlassView } from 'expo-glass-effect';
 import type { ReactNode, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -56,6 +56,8 @@ export function Sheet({ sheetRef, title, children, onDismiss }: SheetProps) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  // A short eased slide: the default spring feels slow to settle, most of all on the web.
+  const animationConfigs = useBottomSheetTimingConfigs({ duration: 260 });
 
   // Android's back button closes an open sheet before it pops the screen.
   useEffect(() => {
@@ -75,6 +77,7 @@ export function Sheet({ sheetRef, title, children, onDismiss }: SheetProps) {
         setOpen(false);
         onDismiss?.();
       }}
+      animationConfigs={animationConfigs}
       enableDynamicSizing
       maxDynamicContentSize={height * 0.9}
       enablePanDownToClose
