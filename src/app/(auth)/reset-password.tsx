@@ -41,7 +41,7 @@ export default function ResetPasswordScreen() {
   return (
     <AuthShell title={t('Reset password')} subtitle={t('The code lasts ten minutes and works once.')}>
       <Input
-        label={t('Email')}
+        placeholder={t('Email')}
         value={form.values.email}
         onChangeText={(text) => form.set('email', text)}
         error={form.errors.email}
@@ -51,7 +51,7 @@ export default function ResetPasswordScreen() {
         autoComplete="email"
       />
       <Input
-        label={t('Code')}
+        placeholder={t('Code')}
         value={form.values.code}
         onChangeText={(text) => form.set('code', text.replace(/\D/g, '').slice(0, 6))}
         error={form.errors.code}
@@ -61,7 +61,7 @@ export default function ResetPasswordScreen() {
         maxLength={6}
       />
       <Input
-        label={t('New password')}
+        placeholder={t('New password')}
         value={form.values.password}
         onChangeText={(text) => form.set('password', text)}
         error={form.errors.password}
@@ -71,7 +71,7 @@ export default function ResetPasswordScreen() {
         textContentType="newPassword"
       />
       <Input
-        label={t('Confirm password')}
+        placeholder={t('Confirm password')}
         value={form.values.password_confirmation}
         onChangeText={(text) => form.set('password_confirmation', text)}
         error={form.errors.password_confirmation}

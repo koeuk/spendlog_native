@@ -55,7 +55,7 @@ export default function ConfirmEmailScreen() {
   return (
     <AuthShell title={t('Verify your email')} subtitle={t('We sent a six-digit code to :email.', { email })}>
       <Input
-        label={t('Code')}
+        placeholder={t('Code')}
         value={form.values.code}
         onChangeText={(text) => form.set('code', text.replace(/\D/g, '').slice(0, 6))}
         error={form.errors.code}

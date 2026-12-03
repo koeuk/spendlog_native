@@ -43,7 +43,7 @@ export function Input({ label, error, hint, left, right, sheet = false, containe
         ]}>
         {left ? <View style={styles.adornment}>{left}</View> : null}
         <Component
-          accessibilityLabel={label}
+          accessibilityLabel={label ?? rest.placeholder}
           {...rest}
           multiline={multiline}
           placeholderTextColor={theme.placeholder}

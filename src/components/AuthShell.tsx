@@ -8,15 +8,14 @@ import { useBranding } from '@/hooks/useBranding';
 import { layout } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { Card } from './Card';
 import { Txt } from './Txt';
 
 interface AuthShellProps extends PropsWithChildren {
-  title: string;
+  title?: string;
   subtitle?: string;
 }
 
-/** The signed-out frame: the brand mark over a card that carries the form. */
+/** The signed-out frame: the brand mark over the form. */
 export function AuthShell({ title, subtitle, children }: AuthShellProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -38,19 +37,19 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
               </Txt>
             </View>
           )}
-          <Txt variant="display" align="center">
+          <Txt variant="display" align="center" style={styles.name}>
             {branding?.name ?? 'SpendLog'}
           </Txt>
         </View>
-        <Card style={styles.card}>
-          <Txt variant="title">{title}</Txt>
+        <View>
+          {title ? <Txt variant="title" align="center">{title}</Txt> : null}
           {subtitle ? (
-            <Txt faint={0.6} style={styles.subtitle}>
+            <Txt faint={0.6} align="center" style={title ? styles.subtitle : undefined}>
               {subtitle}
             </Txt>
           ) : null}
           <View style={styles.form}>{children}</View>
-        </Card>
+        </View>
         {branding?.copyright ? (
           <Txt variant="caption" faint={0.4} align="center" style={styles.copyright}>
             © {new Date().getFullYear()} {branding.copyright}
@@ -63,12 +62,12 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: layout.pageInset, gap: 24, maxWidth: 480, width: '100%', alignSelf: 'center' },
-  brand: { alignItems: 'center', gap: 14 },
-  logo: { width: 72, height: 72 },
+  content: { flexGrow: 1, paddingHorizontal: layout.pageInset, gap: 24, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  brand: { alignItems: 'center', gap: 14, marginTop: 'auto', marginBottom: 48 },
+  name: { fontSize: 28, lineHeight: 34 },
+  logo: { width: 72, height: 72, borderRadius: 20, overflow: 'hidden' },
   mark: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  card: { padding: 22 },
   subtitle: { marginTop: 4 },
   form: { marginTop: 18, gap: 14 },
-  copyright: { marginTop: 8 },
+  copyright: { marginTop: 'auto' },
 });

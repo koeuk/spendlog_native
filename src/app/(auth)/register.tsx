@@ -43,9 +43,9 @@ export default function RegisterScreen() {
 
   return (
     <AuthShell title={t('Create an account')} subtitle={t('Start logging what you spend.')}>
-      <Input label={t('Name')} value={form.values.name} onChangeText={(text) => form.set('name', text)} error={form.errors.name} autoComplete="name" textContentType="name" />
+      <Input placeholder={t('Name')} value={form.values.name} onChangeText={(text) => form.set('name', text)} error={form.errors.name} autoComplete="name" textContentType="name" />
       <Input
-        label={t('Email')}
+        placeholder={t('Email')}
         value={form.values.email}
         onChangeText={(text) => form.set('email', text)}
         error={form.errors.email}
@@ -56,7 +56,7 @@ export default function RegisterScreen() {
         textContentType="emailAddress"
       />
       <Input
-        label={t('Password')}
+        placeholder={t('Password')}
         value={form.values.password}
         onChangeText={(text) => form.set('password', text)}
         error={form.errors.password}
@@ -66,7 +66,7 @@ export default function RegisterScreen() {
         textContentType="newPassword"
       />
       <Input
-        label={t('Confirm password')}
+        placeholder={t('Confirm password')}
         value={form.values.password_confirmation}
         onChangeText={(text) => form.set('password_confirmation', text)}
         error={form.errors.password_confirmation}

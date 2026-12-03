@@ -2,6 +2,7 @@ import { svc } from '@/backend';
 import { formatDate, resolveExpensePeriod } from '@/backend/lib/expensePeriod';
 import { requireUserId } from '@/backend/lib/authUser';
 import { supabase } from '@/backend/lib/supabase';
+import { financialStatus } from '@/backend/services/dashboard';
 import type { Dashboard, FinancialHealth, Granularity, Ym } from '@/types/api';
 
 import { mapExpense, money } from '../map';
@@ -58,6 +59,15 @@ export async function getDashboard(params: DashboardParams = {}): Promise<Dashbo
   const spent = Number((summary as Row).overall?.spent) || 0;
   const h = health as Row;
 
+  // Balance carries over: what was left unspent in earlier months (from the
+  // balance start date, plus any opening balance) rolls into this one. The
+  // month's spending is already summed, so it is passed in, not re-read.
+  const ledger = (await svc.balance.getPeriodBalance({ period: 'month', at: budgetMonth, userId, preloadedPeriodSpent: spent })) as Row;
+  // Net worth is cash on hand now, plus savings, less what is still owed. The
+  // badge is judged on that same figure so the two never disagree.
+  const netWorth = (Number(ledger.current_balance) || 0) + (Number(h.net_worth) || 0);
+  const badge = financialStatus({ netWorth, totalDebt: h.total_debt }) as Pick<FinancialHealth, 'status' | 'status_label' | 'badge_color'>;
+
   return {
     today: { date: today, total: money((todaySummary as Row).total) },
     current_month: current,
@@ -75,7 +85,8 @@ export async function getDashboard(params: DashboardParams = {}): Promise<Dashbo
     breakdown_period: breakdownPeriod,
     recent: (recent.data ?? []).map((row) => mapExpense(row)),
     income: { month: budgetMonth, total: money(incomeTotal) },
-    balance: money(incomeTotal - spent),
+    balance: money(ledger.closing_balance),
+    carryover: money(ledger.carryover),
     savings: {
       month: savings.month,
       planned: savings.planned,
@@ -84,13 +95,13 @@ export async function getDashboard(params: DashboardParams = {}): Promise<Dashbo
       total_saved: savings.total_saved,
     },
     financial_health: {
-      net_worth: money(h.net_worth),
+      net_worth: money(netWorth),
       total_savings: money(h.total_savings),
       total_debt: money(h.total_debt),
       overdue_count: Number(h.overdue_count) || 0,
-      status: h.status,
-      status_label: h.status_label,
-      badge_color: h.badge_color,
+      status: badge.status,
+      status_label: badge.status_label,
+      badge_color: badge.badge_color,
     } satisfies FinancialHealth,
   };
 }

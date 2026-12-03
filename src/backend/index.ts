@@ -8,6 +8,7 @@
  */
  
 import { activityService } from './services/activity';
+import { balanceService } from './services/balance';
 import { borrowingsService } from './services/borrowings';
 import { budgetsService } from './services/budgets';
 import { categoriesService } from './services/categories';
@@ -29,6 +30,7 @@ type Loose = Record<string, (...args: any[]) => any>;
 
 export const svc = {
   activity: activityService as unknown as Loose,
+  balance: balanceService as unknown as Loose,
   borrowings: borrowingsService as unknown as Loose,
   budgets: budgetsService as unknown as Loose,
   categories: categoriesService as unknown as Loose,

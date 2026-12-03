@@ -68,6 +68,7 @@ export const touches = {
   recurring: ['recurring', 'expenses', 'incomes', 'dashboard', 'budgets', 'reports', 'activity'] as Root[],
   budget: ['budgets', 'dashboard', 'activity'] as Root[],
   savings: ['savings', 'dashboard', 'activity'] as Root[],
-  borrowing: ['borrowings', 'activity'] as Root[],
+  // Borrowed cash lands in the balance and debt in net worth.
+  borrowing: ['borrowings', 'dashboard', 'activity'] as Root[],
   category: ['categories', 'expenses', 'budgets', 'dashboard', 'reports', 'activity'] as Root[],
 };

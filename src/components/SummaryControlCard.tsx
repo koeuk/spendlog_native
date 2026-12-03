@@ -2,7 +2,6 @@ import { useRouter } from "expo-router";
 import { ChevronRight, Settings } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { Card } from "@/components/Card";
 import { ProgressBar } from "@/components/ProgressBar";
 import { Txt } from "@/components/Txt";
 import { useMoney } from '@/store/amounts';
@@ -46,8 +45,8 @@ export function SummaryControlCard({
   const visibleCards = cards.filter((c) => c.visible);
 
   const tileBg = theme.isDark
-    ? "rgba(255, 255, 255, 0.05)"
-    : "rgba(0, 0, 0, 0.03)";
+    ? "rgba(255, 255, 255, 0.08)"
+    : "rgba(255, 255, 255, 0.75)";
   const tileBorder = theme.isDark
     ? "rgba(255, 255, 255, 0.08)"
     : "rgba(0, 0, 0, 0.06)";
@@ -96,8 +95,8 @@ export function SummaryControlCard({
             >
               {formatMoney(data.balance, "signed")}
             </Txt>
-            <Txt variant="caption" faint={0.5}>
-              {t("Income")} {formatMoney(data.income.total)}
+            <Txt variant="caption" faint={0.5} numberOfLines={1}>
+              {t("From last month")} {formatMoney(data.carryover, "signed")}
             </Txt>
           </View>
         );
@@ -182,7 +181,7 @@ export function SummaryControlCard({
   };
 
   return (
-    <Card style={[styles.container, { borderColor: theme.hairline }]}>
+    <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTitles}>
           <Txt variant="heading">{t("Card summary")}</Txt>
@@ -211,14 +210,13 @@ export function SummaryControlCard({
           </View>
         ))}
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     gap: 14,
-    borderWidth: 1,
   },
   header: {
     flexDirection: "row",

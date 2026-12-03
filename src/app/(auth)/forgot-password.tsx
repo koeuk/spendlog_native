@@ -32,7 +32,7 @@ export default function ForgotPasswordScreen() {
   return (
     <AuthShell title={t('Forgot password')} subtitle={t('Enter your email and we will send a six-digit code.')}>
       <Input
-        label={t('Email')}
+        placeholder={t('Email')}
         value={form.values.email}
         onChangeText={(text) => form.set('email', text)}
         error={form.errors.email}

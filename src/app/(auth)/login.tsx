@@ -35,9 +35,9 @@ export default function LoginScreen() {
     );
 
   return (
-    <AuthShell title={t('Welcome back')} subtitle={t('Sign in to keep logging.')}>
+    <AuthShell subtitle={t('Sign in to keep logging.')}>
       <Input
-        label={t('Email or username')}
+        placeholder={t('Email or username')}
         value={form.values.email}
         onChangeText={(text) => form.set('email', text)}
         error={form.errors.email}
@@ -49,7 +49,7 @@ export default function LoginScreen() {
         returnKeyType="next"
       />
       <Input
-        label={t('Password')}
+        placeholder={t('Password')}
         value={form.values.password}
         onChangeText={(text) => form.set('password', text)}
         error={form.errors.password}

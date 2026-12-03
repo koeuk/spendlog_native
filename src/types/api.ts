@@ -190,10 +190,12 @@ export interface Dashboard {
   breakdown_period?: Granularity;
   recent: Expense[];
   income: { month: Ym; total: Money };
-  /** Income minus spent for the budget month; may be negative. */
+  /** Cash left at the end of the budget month: carryover + income − spent; may be negative. */
   balance: Money;
+  /** What was left unspent before the budget month, rolled into it. */
+  carryover: Money;
   savings: DashboardSavings;
-  /** Savings less what is still owed, with a health badge. */
+  /** Cash balance plus savings, less what is still owed, with a health badge. */
   financial_health?: FinancialHealth;
 }
 
