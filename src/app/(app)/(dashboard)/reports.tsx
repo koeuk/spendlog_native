@@ -9,6 +9,7 @@ import { CategoryBadge } from '@/components/CategoryBadge';
 import { ExpenseRow } from '@/components/ExpenseRow';
 import { Header } from '@/components/Header';
 import { IconButton } from '@/components/IconButton';
+import { ProgressBar } from '@/components/ProgressBar';
 import { OptionPicker } from '@/components/OptionPicker';
 import { PillButton } from '@/components/PillButton';
 import { Screen } from '@/components/Screen';
@@ -23,6 +24,7 @@ import { useT } from '@/i18n';
 import { toast } from '@/store/toast';
 import { useTheme } from '@/theme/useTheme';
 import type { Expense, ExportFormat, Granularity, Report } from '@/types/api';
+import { categoryColor } from '@/utils/categoryStyle';
 import { formatMoney } from '@/utils/money';
 
 const PERIODS: { value: Granularity; label: string }[] = [
@@ -135,7 +137,7 @@ function ReportBody({ data, page, onPage, onOpenExpense }: { data: Report; page:
         <Txt variant="label" faint={0.6}>
           {data.period_label}
         </Txt>
-        <Txt variant="display">{formatMoney(stats.total)}</Txt>
+        <Txt variant="xl">{formatMoney(stats.total)}</Txt>
         <View style={styles.stats}>
           <Stat label={t('Expenses')} value={String(stats.count)} />
           <Stat label={t('Daily average')} value={formatMoney(stats.daily_average)} />
@@ -169,28 +171,27 @@ function ReportBody({ data, page, onPage, onOpenExpense }: { data: Report; page:
         <SpendingChart buckets={data.series.buckets} label={data.series.label} total={data.series.total} />
       </Card>
 
-      <Card style={styles.section}>
-        <Txt variant="heading">{t('By category')}</Txt>
+      <Card padded={false} style={styles.categories}>
+        <Txt variant="heading" style={styles.categoriesTitle}>{t('By category')}</Txt>
         {data.breakdown.length === 0 ? (
-          <Txt faint={0.5}>{t('Nothing logged in this period.')}</Txt>
+          <Txt faint={0.5} style={styles.categoryEmpty}>{t('Nothing logged in this period.')}</Txt>
         ) : (
           data.breakdown.map((slice, index) => (
-            <View key={slice.uuid} style={[styles.slice, index < data.breakdown.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline }]}>
-              <CategoryBadge color={slice.color} icon={slice.icon} size={38} />
-              <View style={styles.sliceBody}>
-                <Txt weight="medium" numberOfLines={1}>
-                  {slice.name}
-                </Txt>
-                <Txt variant="label" faint={0.55} numberOfLines={1}>
-                  {slice.count === 1 ? t('1 expense') : t(':count expenses', { count: slice.count })} · {t('avg')} {formatMoney(slice.average)}
-                </Txt>
+            <View key={slice.uuid} style={[styles.categoryRow, index < data.breakdown.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline }]}>
+              <View style={styles.slice}>
+                <CategoryBadge color={slice.color} icon={slice.icon} size={38} />
+                <View style={styles.sliceBody}>
+                  <Txt weight="medium" numberOfLines={1}>{slice.name}</Txt>
+                  <Txt variant="label" faint={0.55} numberOfLines={1}>
+                    {slice.count === 1 ? t('1 expense') : t(':count expenses', { count: slice.count })} · {t('avg')} {formatMoney(slice.average)}
+                  </Txt>
+                </View>
+                <View style={styles.sliceFigures}>
+                  <Txt weight="semibold">{formatMoney(slice.total)}</Txt>
+                  <Txt variant="label" weight="semibold" faint={0.6}>{slice.share}%</Txt>
+                </View>
               </View>
-              <View style={styles.sliceFigures}>
-                <Txt weight="semibold">{formatMoney(slice.total)}</Txt>
-                <Txt variant="caption" faint={0.5}>
-                  {slice.share}%
-                </Txt>
-              </View>
+              <ProgressBar percent={slice.share} color={categoryColor(slice.color)} height={6} />
             </View>
           ))
         )}
@@ -243,12 +244,16 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', gap: 10 },
   periodPicker: { width: 124 },
   grow: { flex: 1 },
+  categories: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
+  categoriesTitle: { marginBottom: 4 },
+  categoryEmpty: { paddingVertical: 12 },
+  categoryRow: { paddingVertical: 12, gap: 8 },
   content: { gap: 14, paddingTop: 4 },
   section: { gap: 12 },
   stats: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1, gap: 2 },
   change: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  slice: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  slice: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   sliceBody: { flex: 1, gap: 2 },
   sliceFigures: { alignItems: 'flex-end' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
