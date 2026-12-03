@@ -27,7 +27,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { BudgetLine } from '@/types/api';
 import { statusColor } from '@/utils/categoryStyle';
 import { currentYm } from '@/utils/dates';
-import { formatMoney } from '@/utils/money';
+import { amountNumber, formatMoney } from '@/utils/money';
 
 /** One `(category, month)` slot per row, plus the overall budget above them. */
 function BudgetsScreen() {
@@ -74,6 +74,8 @@ function BudgetsScreen() {
   const overall = summary.data?.overall;
   const needle = query.trim().toLocaleLowerCase();
   const lines = (summary.data?.categories ?? []).filter((line) => !needle || (line.name ?? '').toLocaleLowerCase().includes(needle));
+  const setLines = (summary.data?.categories ?? []).filter((line) => line.budget !== null);
+  const setTotal = setLines.reduce((sum, line) => sum + amountNumber(line.budget), 0);
 
   return (
     <>
@@ -153,9 +155,15 @@ function BudgetsScreen() {
             </Pressable>
 
             <Card padded={false} style={styles.categories}>
-              <Txt variant="heading" style={styles.categoriesTitle}>
-                {t('By category')}
-              </Txt>
+              <View style={styles.categoriesHead}>
+                <Txt variant="heading">{t('By category')}</Txt>
+                {/* The sum of the category budgets that are set. */}
+                {setLines.length > 0 ? (
+                  <Txt variant="label" weight="semibold" color={theme.accent}>
+                    {formatMoney(setTotal)}
+                  </Txt>
+                ) : null}
+              </View>
               {summary.data.categories.length > 5 ? (
                 <Input
                   placeholder={t('Filter categories')}
@@ -257,7 +265,7 @@ const styles = StyleSheet.create({
   overall: { gap: 10 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   categories: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
-  categoriesTitle: { marginBottom: 4 },
+  categoriesHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 },
   row: { paddingVertical: 12, gap: 8 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowBody: { flex: 1, gap: 2 },
