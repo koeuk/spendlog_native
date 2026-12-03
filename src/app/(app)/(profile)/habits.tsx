@@ -3,6 +3,7 @@ import { Flame } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { apiErrorMessage } from '@/api/client';
 import { Card } from '@/components/Card';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { Fab } from '@/components/Fab';
@@ -14,11 +15,13 @@ import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { Txt } from '@/components/Txt';
-import { useHabits } from '@/hooks/habits';
+import { useDeleteHabit, useHabits } from '@/hooks/habits';
 import { useT } from '@/i18n';
 import { useCan } from '@/store/permissions';
+import { toast } from '@/store/toast';
 import { layout } from '@/theme/tokens';
 import type { Habit } from '@/types/api';
+import { confirm } from '@/utils/confirm';
 
 type View_ = 'active' | 'archived';
 
@@ -28,10 +31,23 @@ function HabitsScreen() {
   const router = useRouter();
   const canCreate = useCan('habits.create');
   const canUpdate = useCan('habits.update');
+  const canDelete = useCan('habits.delete');
+  const remove = useDeleteHabit();
   const [view, setView] = useState<View_>('active');
   const habits = useHabits(view === 'archived');
   const shown = (habits.data ?? []).filter((h) => (view === 'archived' ? h.archived : !h.archived));
   const open = (habit: Habit | null) => router.push(habit ? { pathname: '/habit-form', params: { uuid: habit.uuid } } : '/habit-form');
+  // Press and hold a row to delete it, after a confirmation.
+  const destroy = async (habit: Habit) => {
+    const ok = await confirm({ title: t('Delete this habit?'), message: t('Its whole history goes with it. Archive it instead to keep the history.'), confirmLabel: t('Delete'), destructive: true });
+    if (!ok) return;
+    try {
+      await remove.mutateAsync(habit.uuid);
+      toast(t('Habit deleted.'), 'success');
+    } catch (error) {
+      toast(t(apiErrorMessage(error)), 'error');
+    }
+  };
   const doneToday = shown.filter((h) => h.done_today).length;
 
   return (
@@ -85,6 +101,7 @@ function HabitsScreen() {
                   trailing={view === 'active' ? <HabitCheck habit={habit} disabled={!canUpdate} /> : undefined}
                   divider={index < shown.length - 1}
                   onPress={() => router.push({ pathname: '/habits/[uuid]', params: { uuid: habit.uuid } })}
+                  onLongPress={canDelete ? () => void destroy(habit) : undefined}
                 />
               ))}
             </Card>
