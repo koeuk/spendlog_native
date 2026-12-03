@@ -36,38 +36,38 @@ export function ReportSummary({ data }: { data: Report }) {
       <Txt variant="label" faint={0.6}>{data.period_label}</Txt>
       <View style={styles.grid}>
         <SummaryCard label={t('Total spent')} card="reportTotalSpent">
-          <Txt variant="title" color={theme.onAccent} numberOfLines={1} adjustsFontSizeToFit>{totalMoney(stats.total)}</Txt>
+          <Txt variant="title" color={theme.text} numberOfLines={1} adjustsFontSizeToFit>{totalMoney(stats.total)}</Txt>
           {change === null ? (
-            <Txt variant="caption" color={rgba(theme.onAccent, 0.7)}>{t('No earlier period to compare.')}</Txt>
+            <Txt variant="caption" color={rgba(theme.text, 0.7)}>{t('No earlier period to compare.')}</Txt>
           ) : (
             <>
               <View style={styles.change}>
-                {!totalHidden && (change > 0 ? <TrendingUp size={14} color={theme.onAccent} /> : <TrendingDown size={14} color={theme.onAccent} />)}
-                <Txt variant="caption" color={theme.onAccent}>{totalHidden ? '••%' : `${change > 0 ? '+' : ''}${change}%`}</Txt>
+                {!totalHidden && (change > 0 ? <TrendingUp size={14} color={theme.text} /> : <TrendingDown size={14} color={theme.text} />)}
+                <Txt variant="caption" color={theme.text}>{totalHidden ? '••%' : `${change > 0 ? '+' : ''}${change}%`}</Txt>
               </View>
-              <Txt variant="caption" color={rgba(theme.onAccent, 0.7)}>
+              <Txt variant="caption" color={rgba(theme.text, 0.7)}>
                 {t(stats.previous_is_partial ? 'vs :period so far' : 'vs :period', { period: stats.previous_label || t('Previous') })}
               </Txt>
             </>
           )}
         </SummaryCard>
         <SummaryCard label={t('Daily average')} card="reportDailyAverage">
-          <Txt variant="title" color={theme.onAccent} numberOfLines={1} adjustsFontSizeToFit>{dailyMoney(stats.daily_average)}</Txt>
-          <Txt variant="caption" color={rgba(theme.onAccent, 0.7)}>{t('Over elapsed days only.')}</Txt>
+          <Txt variant="title" color={theme.text} numberOfLines={1} adjustsFontSizeToFit>{dailyMoney(stats.daily_average)}</Txt>
+          <Txt variant="caption" color={rgba(theme.text, 0.7)}>{t('Over elapsed days only.')}</Txt>
         </SummaryCard>
         <SummaryCard label={t('Transactions')} card="reportTransactions">
-          <Txt variant="title" color={theme.onAccent} numberOfLines={1} adjustsFontSizeToFit>{transactionsHidden ? '••••' : stats.count}</Txt>
+          <Txt variant="title" color={theme.text} numberOfLines={1} adjustsFontSizeToFit>{transactionsHidden ? '••••' : stats.count}</Txt>
         </SummaryCard>
         <SummaryCard label={t('Top category')} card="reportTopCategory">
           {top ? (
             <>
               <View style={styles.top}>
                 <CategoryBadge color={top.color} icon={top.icon} size={28} />
-                <Txt weight="semibold" color={theme.onAccent} numberOfLines={2} style={styles.label}>{top.name}</Txt>
+                <Txt weight="semibold" color={theme.text} numberOfLines={2} style={styles.label}>{top.name}</Txt>
               </View>
-              <Txt variant="caption" color={rgba(theme.onAccent, 0.7)}>{topHidden ? '•••• · ••%' : `${topMoney(top.total)} · ${top.share}%`}</Txt>
+              <Txt variant="caption" color={rgba(theme.text, 0.7)}>{topHidden ? '•••• · ••%' : `${topMoney(top.total)} · ${top.share}%`}</Txt>
             </>
-          ) : <Txt variant="title" color={rgba(theme.onAccent, 0.7)}>—</Txt>}
+          ) : <Txt variant="title" color={rgba(theme.text, 0.7)}>—</Txt>}
         </SummaryCard>
       </View>
     </View>
@@ -78,12 +78,12 @@ function SummaryCard({ label, card, children }: { label: string; card: AmountCar
   const theme = useTheme();
   return (
     <Card style={[styles.card, {
-      backgroundColor: theme.accent,
-      borderColor: theme.accent,
+      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff',
+      borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
     }]}>
       <View style={styles.heading}>
-        <Txt variant="label" color={rgba(theme.onAccent, 0.75)} style={styles.label}>{label}</Txt>
-        <AmountEye card={card} size={14} color={rgba(theme.onAccent, 0.75)} />
+        <Txt variant="label" color={rgba(theme.text, 0.75)} style={styles.label}>{label}</Txt>
+        <AmountEye card={card} size={14} color={rgba(theme.text, 0.75)} />
       </View>
       {children}
     </Card>

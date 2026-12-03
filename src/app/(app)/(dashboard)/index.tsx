@@ -3,7 +3,7 @@ import { Eye, EyeOff, Moon, Sun } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AmountEye } from '@/components/AmountEye';
+import { HomeSpendingSummary } from '@/components/HomeSpendingSummary';
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { ExpenseRow } from '@/components/ExpenseRow';
@@ -23,16 +23,13 @@ import { RequirePermission } from '@/components/RequirePermission';
 import { useT } from '@/i18n';
 import { SummaryControlCard } from '@/components/SummaryControlCard';
 import { useAmountsStore, useMoney } from '@/store/amounts';
-import { useDashboardCardsStore, type SummaryCardId } from '@/store/dashboardCards';
-import { useLocaleStore } from '@/store/locale';
 import { useSessionStore } from '@/store/session';
 import { useThemeStore } from '@/store/theme';
-import { layout, radius, space } from '@/theme/tokens';
+import { layout } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import type { Dashboard, Expense, Granularity } from '@/types/api';
 import { categoryColor } from '@/utils/categoryStyle';
-import { currentYm, monthLabel } from '@/utils/dates';
-import { rgba } from '@/utils/color';
+import { currentYm } from '@/utils/dates';
 import { amountNumber, isNegative } from '@/utils/money';
 
 const GRANULARITIES: { value: Granularity; label: string }[] = [
@@ -166,13 +163,8 @@ function DashboardBody({
   const t = useT();
   // Masked while the hide-amounts toggle is on.
   const formatMoney = useMoney();
-  // The month card can also be hidden with its own eye.
-  const monthMoney = useMoney('month');
   const theme = useTheme();
   const router = useRouter();
-  const locale = useLocaleStore((state) => state.locale);
-  const overall = data.summary.overall;
-  const isCurrent = month === data.current_month;
   const negativeBalance = isNegative(data.balance);
   const plannedSavings = amountNumber(data.savings.planned) > 0;
   // The dashboard payload carries the month's income total but not where it
@@ -182,144 +174,9 @@ function DashboardBody({
   const topSource = incomeSummary.data?.by_source[0] ?? null;
   const incomeTotal = amountNumber(data.income.total);
 
-  const summaryCards = useDashboardCardsStore((state) => state.cards);
-  const visibleCards = summaryCards.filter((card) => card.visible);
-
-  const cardPairs: SummaryCardId[][] = [];
-  for (let i = 0; i < visibleCards.length; i += 2) {
-    cardPairs.push(visibleCards.slice(i, i + 2).map((c) => c.id));
-  }
-
-  // const renderSummaryCard = (id: SummaryCardId) => {
-  //   switch (id) {
-  //     case 'today':
-  //       return (
-  //         <Card key="today" style={styles.half}>
-  //           <Txt variant="label" faint={0.6}>
-  //             {t('Today')}
-  //           </Txt>
-  //           <Txt variant="xl" numberOfLines={1} adjustsFontSizeToFit>
-  //             {formatMoney(data.today.total)}
-  //           </Txt>
-  //         </Card>
-  //       );
-  //     case 'balance':
-  //       return (
-  //         <Card key="balance" style={styles.half}>
-  //           <Txt variant="label" faint={0.6}>
-  //             {t('Balance')}
-  //           </Txt>
-  //           <Txt variant="xl" color={negativeBalance ? theme.errorInk : theme.text} numberOfLines={1} adjustsFontSizeToFit>
-  //             {formatMoney(data.balance, 'signed')}
-  //           </Txt>
-  //           <Txt variant="caption" faint={0.5}>
-  //             {t('Income')} {formatMoney(data.income.total)}
-  //           </Txt>
-  //         </Card>
-  //       );
-  //     case 'savings':
-  //       return (
-  //         <Pressable key="savings" accessibilityRole="button" style={styles.halfPress} onPress={() => router.push('/savings')}>
-  //           <Card style={styles.halfCard}>
-  //             <View style={styles.rowBetween}>
-  //               <Txt variant="label" faint={0.6}>
-  //                 {t('Savings')}
-  //               </Txt>
-  //               <ChevronRight size={16} color={theme.faint(0.3)} />
-  //             </View>
-  //             <Txt variant="xl" numberOfLines={1} adjustsFontSizeToFit>
-  //               {formatMoney(data.savings.saved_this_month)}
-  //             </Txt>
-  //             <Txt variant="caption" faint={0.5} numberOfLines={1}>
-  //               {t('Total saved')} {formatMoney(data.savings.total_saved, 'signed')}
-  //             </Txt>
-  //             {plannedSavings ? <ProgressBar percent={data.savings.percent} color={theme.accent} height={6} /> : null}
-  //           </Card>
-  //         </Pressable>
-  //       );
-  //     case 'income':
-  //       return (
-  //         <Pressable key="income" accessibilityRole="button" style={styles.halfPress} onPress={() => router.push('/income')}>
-  //           <Card style={styles.halfCard}>
-  //             <View style={styles.rowBetween}>
-  //               <Txt variant="label" faint={0.6}>
-  //                 {t('Incomesd')}
-  //               </Txt>
-  //               <ChevronRight size={16} color={theme.faint(0.3)} />
-  //             </View>
-  //             <Txt variant="xl" numberOfLines={1} adjustsFontSizeToFit>
-  //               {formatMoney(data.income.total)}
-  //             </Txt>
-  //             {topSource ? (
-  //               <Txt variant="caption" faint={0.5} numberOfLines={1}>
-  //                 {t('Top source')} {topSource.source}
-  //               </Txt>
-  //             ) : null}
-  //             {topSource && incomeTotal > 0 ? (
-  //               <ProgressBar percent={(amountNumber(topSource.total) / incomeTotal) * 100} color={theme.accent} height={6} />
-  //             ) : null}
-  //           </Card>
-  //         </Pressable>
-  //       );
-  //   }
-  // };
-
   return (
     <>
-      {/* The month's headline sits on the accent, which follows the person's
-          own colour or the admin's branding, so it changes with them. */}
-      <View style={[styles.section, styles.contrastCard, { backgroundColor: theme.accent }]}>
-        <View style={styles.rowBetween}>
-          <Txt variant="label" color={rgba(theme.onAccent, 0.75)}>
-            {isCurrent ? t('This month') : monthLabel(month, locale)}
-          </Txt>
-          <AmountEye card="month" color={rgba(theme.onAccent, 0.75)} />
-        </View>
-        <Txt variant="display" color={theme.onAccent}>
-          {monthMoney(overall.spent)}
-        </Txt>
-        {overall.budget === null ? (
-          <View style={styles.budgetRow}>
-            <Txt color={rgba(theme.onAccent, 0.75)} style={styles.grow}>
-              {t('No budget set')}
-            </Txt>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/budgets')}
-              style={({ pressed }) => [styles.contrastPill, { backgroundColor: rgba(theme.onAccent, 0.18), opacity: pressed ? 0.7 : 1 }]}>
-              <Txt variant="label" weight="semibold" color={theme.onAccent}>
-                {t('Set a budget')}
-              </Txt>
-            </Pressable>
-          </View>
-        ) : (
-          <>
-            {/* On the accent a status colour can vanish, so the bar is drawn in
-                the text colour and only turns red once the budget is gone. */}
-            <ProgressBar
-              percent={overall.bar_percent}
-              color={overall.status === 'over' ? theme.errorInk : theme.onAccent}
-              trackColor={rgba(theme.onAccent, 0.2)}
-            />
-            <View style={styles.budgetRow}>
-              <Txt variant="label" weight={overall.status === 'over' ? 'semibold' : undefined} color={rgba(theme.onAccent, overall.status === 'over' ? 1 : 0.75)} style={styles.grow}>
-                {overall.status === 'over'
-                  ? t(':amount over budget', { amount: monthMoney(overall.remaining) })
-                  : t(':amount left', { amount: monthMoney(overall.remaining) })}
-              </Txt>
-              <Txt variant="label" color={rgba(theme.onAccent, 0.75)}>
-                {t('of')} {monthMoney(overall.budget)}
-              </Txt>
-            </View>
-          </>
-        )}
-      </View>
-
-      {/* {cardPairs.map((pair, idx) => (
-        <View key={idx} style={styles.pair}>
-          {pair.map((cardId) => renderSummaryCard(cardId))}
-        </View>
-      ))} */}
+      <HomeSpendingSummary data={data} month={month} onAddExpense={() => onOpenExpense(null)} />
 
       <SummaryControlCard
         data={data}
@@ -391,15 +248,12 @@ const styles = StyleSheet.create({
   greeting: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: layout.pageInset, paddingTop: 12, paddingBottom: 10 },
   greetingText: { flex: 1 },
   section: { gap: 12 },
-  contrastCard: { borderRadius: radius.card, padding: space.lg },
-  contrastPill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
   pair: { flexDirection: 'row', gap: 14 },
   half: { flex: 1, gap: 4 },
   // The pressable carries the width, the card fills it: both halves then end up
   // the same height whether or not each one has a bar to show.
   halfPress: { flex: 1 },
   halfCard: { flex: 1, gap: 4 },
-  budgetRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   slice: { gap: 6 },

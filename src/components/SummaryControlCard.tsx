@@ -27,7 +27,7 @@ interface SummaryControlCardProps {
 
 /**
  * A single unified card that contains and controls the summary cards
- * (Today, Balance, Savings, Income) in one consolidated dashboard component.
+ * (Balance, Savings, Income) in one consolidated dashboard component.
  */
 export function SummaryControlCard({
   data,
@@ -38,7 +38,6 @@ export function SummaryControlCard({
 }: SummaryControlCardProps) {
   const t = useT();
   // Each tile is masked by the switch for all amounts or by its own eye.
-  const todayMoney = useMoney("today");
   const balanceMoney = useMoney("balance");
   const savingsMoney = useMoney("savings");
   const incomeMoney = useMoney("income");
@@ -47,7 +46,8 @@ export function SummaryControlCard({
   const theme = useTheme();
   const router = useRouter();
   const cards = useDashboardCardsStore((state) => state.cards);
-  const visibleCards = cards.filter((c) => c.visible);
+  const visibleCards = cards.filter((c) => c.visible && c.id !== "today");
+  if (visibleCards.length === 0) return null;
 
   const tileBg = theme.isDark
     ? "rgba(255, 255, 255, 0.08)"
@@ -63,26 +63,6 @@ export function SummaryControlCard({
 
   const renderTile = (id: SummaryCardId) => {
     switch (id) {
-      case "today":
-        return (
-          <View
-            key="today"
-            style={[
-              styles.tile,
-              { backgroundColor: tileBg, borderColor: tileBorder },
-            ]}
-          >
-            <View style={styles.rowBetween}>
-              <Txt variant="label" faint={0.6}>
-                {t("Today")}
-              </Txt>
-              <AmountEye card="today" />
-            </View>
-            <Txt variant="xl" numberOfLines={1} adjustsFontSizeToFit>
-              {todayMoney(data.today.total)}
-            </Txt>
-          </View>
-        );
       case "balance":
         return (
           // The balance stands out on the accent, like the month card above.

@@ -31,24 +31,24 @@ export function ReportBalanceSummary({ data }: { data: Report }) {
   return (
     <View style={styles.summary}>
       <Card style={[styles.card, {
-        backgroundColor: theme.accent,
-        borderColor: theme.accent,
+        backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff',
+        borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
       }]}>
         <View style={styles.header}>
-          <Txt variant="heading" color={rgba(theme.onAccent, 0.75)}>{t('My Balance')}</Txt>
+          <Txt variant="heading" color={rgba(theme.text, 0.75)}>{t('My Balance')}</Txt>
         </View>
         <View style={styles.amount}>
-          <Txt variant="display" style={styles.figure} numberOfLines={1} adjustsFontSizeToFit color={theme.onAccent}>
+          <Txt variant="display" style={styles.figure} numberOfLines={1} adjustsFontSizeToFit color={theme.text}>
             {balanceMoney(ledger.closing, 'signed')}
           </Txt>
-          <AmountEye card="reportBalance" size={18} color={rgba(theme.onAccent, 0.75)} />
+          <AmountEye card="reportBalance" size={18} color={rgba(theme.text, 0.75)} />
         </View>
-        <Txt variant="caption" color={rgba(theme.onAccent, 0.7)}>
+        <Txt variant="caption" color={rgba(theme.text, 0.7)}>
           {ledger.mode === 'now'
             ? t('Tracking current balance from :date', { date: ledger.startDate })
             : t('Balance after :period', { period: data.period_label })}
         </Txt>
-        {amountNumber(ledger.repaid) > 0 && <Txt variant="caption" color={rgba(theme.onAccent, 0.7)}>{t('Repayments')}: {balanceMoney(ledger.repaid)}</Txt>}
+        {amountNumber(ledger.repaid) > 0 && <Txt variant="caption" color={rgba(theme.text, 0.7)}>{t('Repayments')}: {balanceMoney(ledger.repaid)}</Txt>}
       </Card>
       <View style={styles.grid}>
         <BalanceMetric label={t('Carryover')} card="reportCarryover" value={ledger.carryover} />
@@ -63,11 +63,11 @@ function BalanceMetric({ label, card, value }: { label: string; card: AmountCard
   const money = useMoney(card);
   return (
     <Card style={[styles.metric, {
-      backgroundColor: theme.accent,
-      borderColor: theme.accent,
+      backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff',
+      borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
     }]}>
-      <View style={styles.metricHeader}><Txt variant="label" color={rgba(theme.onAccent, 0.75)} style={styles.figure}>{label}</Txt><AmountEye card={card} size={14} color={rgba(theme.onAccent, 0.75)} /></View>
-      <Txt variant="heading" numberOfLines={1} adjustsFontSizeToFit color={theme.onAccent}>
+      <View style={styles.metricHeader}><Txt variant="label" color={rgba(theme.text, 0.75)} style={styles.figure}>{label}</Txt><AmountEye card={card} size={14} color={rgba(theme.text, 0.75)} /></View>
+      <Txt variant="heading" numberOfLines={1} adjustsFontSizeToFit color={theme.text}>
         {money(value, 'signed')}
       </Txt>
     </Card>
