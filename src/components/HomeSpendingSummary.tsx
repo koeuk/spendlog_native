@@ -41,7 +41,7 @@ export function HomeSpendingSummary({ data, month, onAddExpense }: { data: Dashb
 
   return (
     <View style={styles.stack}>
-      <Card solid style={[styles.month, softCard]}>
+      <Card style={[styles.month, softCard]}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" weight="semibold" color={onAccentMuted} style={styles.eyebrow}>
             {displayedMonth === data.current_month ? t('This month') : monthLabel(displayedMonth, locale)}
@@ -77,7 +77,7 @@ export function HomeSpendingSummary({ data, month, onAddExpense }: { data: Dashb
           </View>
         )}
       </Card>
-      <Card solid style={[styles.today, softCard]}>
+      <Card style={[styles.today, softCard]}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" weight="semibold" faint={0.6} style={styles.eyebrow}>{t('Today')}</Txt>
           <AmountEye card="today" />

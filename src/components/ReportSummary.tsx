@@ -77,7 +77,7 @@ export function ReportSummary({ data }: { data: Report }) {
 function SummaryCard({ label, card, children, accent = false }: { label: string; card: AmountCard; children: ReactNode; accent?: boolean }) {
   const theme = useTheme();
   return (
-    <Card solid={accent} style={[styles.card, {
+    <Card style={[styles.card, {
       backgroundColor: accent ? theme.accent : theme.isDark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff',
       borderColor: accent ? theme.accent : theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
     }]}>

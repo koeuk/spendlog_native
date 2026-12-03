@@ -30,7 +30,7 @@ export function ReportBalanceSummary({ data }: { data: Report }) {
 
   return (
     <View style={styles.summary}>
-      <Card solid style={[styles.card, {
+      <Card style={[styles.card, {
         backgroundColor: theme.accent,
         borderColor: theme.accent,
       }]}>

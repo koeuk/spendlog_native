@@ -49,12 +49,10 @@ export function SummaryControlCard({
   const visibleCards = cards.filter((c) => c.visible && c.id !== "today");
   if (visibleCards.length === 0) return null;
 
-  const tileBg = theme.isDark
-    ? "rgba(255, 255, 255, 0.08)"
-    : "rgba(255, 255, 255, 0.75)";
+  const tileBg = theme.isDark ? theme.surface : "#FBFCFD";
   const tileBorder = theme.isDark
     ? "rgba(255, 255, 255, 0.08)"
-    : "rgba(0, 0, 0, 0.06)";
+    : "rgba(15, 23, 42, 0.06)";
 
   const pairs: SummaryCardId[][] = [];
   for (let i = 0; i < visibleCards.length; i += 2) {
