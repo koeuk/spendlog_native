@@ -63,7 +63,7 @@ export function FormScreen({
       ]}
     >
       <Backdrop />
-      <Header title={title} back />
+      <Header title={title} back globalActions={false} />
       <KeyboardAvoidingView
         style={styles.root}
         behavior={Platform.OS === "ios" ? "padding" : undefined}

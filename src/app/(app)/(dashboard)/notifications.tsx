@@ -58,7 +58,7 @@ export default function NotificationsScreen() {
     if (await confirm({ title: t('Clear notifications?'), message: t('This clears your notification history on this device.'), destructive: true, confirmLabel: t('Clear') })) clear();
   };
   return (
-    <Screen header={<Header title={t('Notifications')} back right={<PillButton label={t('Settings')} size="sm" variant="ghost" onPress={() => showSettings(!settings)} />} />}>
+    <Screen header={<Header title={t('Notifications')} back globalActions={false} right={<PillButton label={t('Settings')} size="sm" variant="ghost" onPress={() => showSettings(!settings)} />} />}>
       <FlatList
         data={visible}
         keyExtractor={(item) => item.id}

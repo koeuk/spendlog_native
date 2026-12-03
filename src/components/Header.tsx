@@ -7,6 +7,8 @@ import { layout } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { Glass } from './Glass';
+import { NotificationButton } from './NotificationButton';
+import { ThemeButton } from './ThemeButton';
 import { Txt } from './Txt';
 
 interface HeaderProps {
@@ -15,10 +17,20 @@ interface HeaderProps {
   right?: ReactNode;
   /** A larger, left-aligned title for a tab's root screen. */
   large?: boolean;
+  /** The theme toggle and the notification bell, on every header unless turned off. */
+  globalActions?: boolean;
 }
 
 /** Every screen's title, set once: a label over the content, not a headline. */
-export function Header({ title, back = false, right, large = false }: HeaderProps) {
+export function Header({ title, back = false, right: screenActions, large = false, globalActions = true }: HeaderProps) {
+  const right =
+    globalActions || screenActions ? (
+      <View style={styles.actions}>
+        {globalActions && <ThemeButton />}
+        {globalActions && <NotificationButton />}
+        {screenActions}
+      </View>
+    ) : null;
   const theme = useTheme();
   const router = useRouter();
   const [actionWidth, setActionWidth] = useState(64);
@@ -77,6 +89,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   grow: { flex: 1 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   // Let text actions use their full width; mirror it on the left to center the title.
   side: { minWidth: 64, flexShrink: 0, flexDirection: 'row', alignItems: 'center' },
   right: { justifyContent: 'flex-end' },

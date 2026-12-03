@@ -10,7 +10,6 @@ import { Header } from '@/components/Header';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { MonthStepper } from '@/components/MonthStepper';
-import { NotificationButton } from '@/components/NotificationButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { useSheet } from '@/components/Sheet';
@@ -82,7 +81,6 @@ function BudgetsScreen() {
         contentContainerStyle={styles.content}
         header={<Header large title={t('Budgets')} right={
           <View style={styles.headerActions}>
-            <NotificationButton size={40} />
             <IconButton icon={Download} onPress={() => void exportCsv()} accessibilityLabel={t('Export CSV')} />
           </View>
         } />}>
