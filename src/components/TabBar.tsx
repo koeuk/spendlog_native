@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
 } from "react";
 import {
@@ -153,10 +154,22 @@ export function useTabBarInset() {
 
 /* ───────────── Web dock ───────────── */
 
+/** Whether the menu sheet is up: while it is, Menu holds the lens. */
+let menuOpenFlag = false;
+const menuListeners = new Set<() => void>();
+export function setMenuOpen(open: boolean) {
+  if (menuOpenFlag === open) return;
+  menuOpenFlag = open;
+  menuListeners.forEach((listener) => listener());
+}
+function subscribeMenu(listener: () => void) {
+  menuListeners.add(listener);
+  return () => menuListeners.delete(listener);
+}
+const getMenuOpen = () => menuOpenFlag;
+
 interface Props extends TabBarProps {
   onMenu: () => void;
-  /** While the menu sheet is up, Menu holds the lens. */
-  menuOpen?: boolean;
 }
 
 const LENS_SPRING = { damping: 18, stiffness: 220, overshootClamping: true };
@@ -166,7 +179,8 @@ const LENS_SPRING = { damping: 18, stiffness: 220, overshootClamping: true };
  * selected tab. Drag sideways across it to move the lens. (iOS and Android use
  * the system tab bar instead — see `app/(app)/_layout.tsx`.)
  */
-export function TabBar({ state, emitter, navigateToTab, onMenu, menuOpen = false }: Props) {
+export function TabBar({ state, emitter, navigateToTab, onMenu }: Props) {
+  const menuOpen = useSyncExternalStore(subscribeMenu, getMenuOpen, getMenuOpen);
   const theme = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();

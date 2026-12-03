@@ -1,11 +1,11 @@
 import { selectionAsync } from 'expo-haptics';
 import { Tabs } from 'expo-router/js-tabs';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useState, type ComponentProps } from 'react';
+import { useCallback, type ComponentProps } from 'react';
 import { Platform } from 'react-native';
 
 import { useSheet } from '@/components/Sheet';
-import { DESTINATIONS, MENU_ROUTE, TabBar, TabBarInsetContext, tabColors, useTabBarClearance } from '@/components/TabBar';
+import { DESTINATIONS, MENU_ROUTE, setMenuOpen, TabBar, TabBarInsetContext, tabColors, useTabBarClearance } from '@/components/TabBar';
 import { useMoneySettings } from '@/hooks/useMoneySettings';
 import { useTabIcons } from '@/hooks/useTabIcons';
 import { useT } from '@/i18n';
@@ -29,11 +29,17 @@ export default function AppLayout() {
   const theme = useTheme();
   const t = useT();
   const menu = useSheet();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const openMenu = () => {
-    setMenuOpen(true);
-    menu.present();
-  };
+  // The open flag lives in a tiny store the dock reads, so opening the menu
+  // re-renders only the dock, not every tab screen, while the sheet slides up.
+  const { present } = menu;
+  const openMenu = useCallback(() => {
+    present();
+    requestAnimationFrame(() => setMenuOpen(true));
+  }, [present]);
+  const renderTabBar = useCallback(
+    (props: Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]) => <TabBar {...props} onMenu={openMenu} />,
+    [openMenu],
+  );
   const clearance = useTabBarClearance();
   const colors = tabColors(theme.isDark);
   const images = useTabIcons(colors);
@@ -48,7 +54,7 @@ export default function AppLayout() {
           // Back from a screen the menu opened returns to the tab it was opened from.
           backBehavior="history"
           screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: theme.ground }, lazy: true }}
-          tabBar={(props) => <TabBar {...props} onMenu={openMenu} menuOpen={menuOpen} />}>
+          tabBar={renderTabBar}>
           {DESTINATIONS.map((d) => (
             <Tabs.Screen key={d.name} name={d.name} />
           ))}

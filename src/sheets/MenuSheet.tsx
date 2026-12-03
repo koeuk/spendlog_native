@@ -26,13 +26,13 @@ interface Entry {
 const GROUPS = ['Money', 'Organize', 'Account', 'Administration'] as const;
 
 const ENTRIES: Entry[] = [
-  { group: 'Money', icon: PiggyBank, label: 'Savings', branch: '(dashboard)', screen: 'savings', permission: 'savings.view' },
-  { group: 'Money', icon: Handshake, label: 'Borrowing', branch: '(dashboard)', screen: 'borrowings/index', permission: 'borrowings.view' },
-  { group: 'Money', icon: Repeat, label: 'Recurring', branch: '(dashboard)', screen: 'recurring', permission: 'expenses.view' },
-  { group: 'Money', icon: ChartNoAxesColumn, label: 'Reports', branch: '(dashboard)', screen: 'reports', permission: 'reports.view' },
-  { group: 'Money', icon: Bot, label: 'Ask AI', branch: '(dashboard)', screen: 'chat', permission: 'chat.use' },
-  { group: 'Organize', icon: Flame, label: 'Habits', branch: '(dashboard)', screen: 'habits', permission: 'habits.view' },
-  { group: 'Organize', icon: NotebookPen, label: 'Notes', branch: '(dashboard)', screen: 'notes', permission: 'notes.view' },
+  { group: 'Money', icon: PiggyBank, label: 'Savings', branch: '(profile)', screen: 'savings', permission: 'savings.view' },
+  { group: 'Money', icon: Handshake, label: 'Borrowing', branch: '(profile)', screen: 'borrowings/index', permission: 'borrowings.view' },
+  { group: 'Money', icon: Repeat, label: 'Recurring', branch: '(profile)', screen: 'recurring', permission: 'expenses.view' },
+  { group: 'Money', icon: ChartNoAxesColumn, label: 'Reports', branch: '(profile)', screen: 'reports', permission: 'reports.view' },
+  { group: 'Money', icon: Bot, label: 'Ask AI', branch: '(profile)', screen: 'chat', permission: 'chat.use' },
+  { group: 'Organize', icon: Flame, label: 'Habits', branch: '(profile)', screen: 'habits', permission: 'habits.view' },
+  { group: 'Organize', icon: NotebookPen, label: 'Notes', branch: '(profile)', screen: 'notes', permission: 'notes.view' },
   { group: 'Organize', icon: Tags, label: 'Categories', branch: '(profile)', screen: 'categories', permission: 'categories.view' },
   { group: 'Organize', icon: Tag, label: 'Sources', branch: '(profile)', screen: 'income-sources', permission: 'incomes.view' },
   { group: 'Organize', icon: Landmark, label: 'Lender types', branch: '(profile)', screen: 'lender-types', permission: 'borrowings.view' },

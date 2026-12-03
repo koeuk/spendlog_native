@@ -1,7 +1,7 @@
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, useBottomSheetTimingConfigs, type BottomSheetBackdropProps, type BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
 import { GlassView } from 'expo-glass-effect';
 import type { ReactNode, RefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,11 +16,12 @@ export type SheetRef = RefObject<BottomSheetModal | null>;
 /** A handle for presenting and dismissing one sheet. */
 export function useSheet() {
   const ref = useRef<BottomSheetModal>(null);
-  return {
+  // Stable across renders, so callers can memoize what they build on it.
+  return useMemo(() => ({
     ref,
     present: () => ref.current?.present(),
     dismiss: () => ref.current?.dismiss(),
-  };
+  }), []);
 }
 
 interface SheetProps {

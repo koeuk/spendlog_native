@@ -46,8 +46,8 @@ export function PillButton({
     ghost: { background: 'transparent', text: theme.accent, border: 'transparent' },
     danger: { background: theme.errorFill, text: theme.errorInk, border: 'transparent' },
   }[variant];
-  // The prominent button is glass tinted with the accent; the outline one is clear glass.
-  const glass = variant === 'filled' || variant === 'outline';
+  // The prominent button is a solid accent fill, like the Home balance card; the outline one is clear glass.
+  const glass = variant === 'outline';
 
   return (
     <Pressable
@@ -63,7 +63,7 @@ export function PillButton({
         { backgroundColor: glass ? 'transparent' : colors.background, borderColor: variant === 'outline' ? colors.border : 'transparent', opacity: inactive ? 0.55 : pressed ? 0.85 : 1 },
         style,
       ]}>
-      {glass ? <Glass interactive fill tint={variant === 'filled' ? theme.accent : undefined} style={styles.glass} /> : null}
+      {glass ? <Glass interactive fill style={styles.glass} /> : null}
       {loading ? (
         <ActivityIndicator color={colors.text} />
       ) : (
