@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { NotebookPen, Search, Settings2 } from 'lucide-react-native';
+import { Eye, NotebookPen, Search, Settings2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
@@ -44,6 +44,7 @@ function NotesScreen() {
   const list = useNotes({ search: term || undefined, type: typeUuid ?? undefined });
   const groups = useMemo(() => groupConsecutive(list.items, (note) => note.occurred_at), [list.items]);
   const open = (note: Note | null) => router.push(note ? { pathname: '/note-form', params: { uuid: note.uuid } } : '/note-form');
+  const view = (note: Note) => router.push({ pathname: '/notes/[uuid]', params: { uuid: note.uuid } });
   const typeName = types.find((type) => type.uuid === typeUuid)?.name ?? null;
 
   return (
@@ -83,7 +84,7 @@ function NotesScreen() {
                     title={note.title}
                     subtitle={[note.occurred_time, note.type?.name, note.content.split('\n')[0]].filter(Boolean).join(' · ')}
                     divider={index < group.items.length - 1}
-                    onPress={() => open(note)}
+                    trailing={<IconButton icon={Eye} onPress={() => view(note)} accessibilityLabel={t('View details')} />}
                   />
                 ))}
               </Card>
