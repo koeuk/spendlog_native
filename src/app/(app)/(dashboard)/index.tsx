@@ -34,7 +34,7 @@ import type { Dashboard, Expense, Granularity } from '@/types/api';
 import { categoryColor } from '@/utils/categoryStyle';
 import { currentYm, monthLabel } from '@/utils/dates';
 import { rgba } from '@/utils/color';
-import { amountNumber, formatMoney, isNegative } from '@/utils/money';
+import { amountNumber, isNegative } from '@/utils/money';
 
 const GRANULARITIES: { value: Granularity; label: string }[] = [
   { value: 'week', label: 'Week' },

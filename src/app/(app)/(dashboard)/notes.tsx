@@ -3,6 +3,7 @@ import { Eye, NotebookPen, Search, Settings2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { apiErrorMessage } from '@/api/client';
 import { Card } from '@/components/Card';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { Chips } from '@/components/Chips';
@@ -17,14 +18,16 @@ import { EmptyState, ErrorState, SkeletonCard } from '@/components/States';
 import { useTabBarInset } from '@/components/TabBar';
 import { Txt } from '@/components/Txt';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useNotes, useNoteTypes } from '@/hooks/notes';
+import { useDeleteNote, useNotes, useNoteTypes } from '@/hooks/notes';
 import { useOpenFromMenu } from '@/hooks/useOpenFromMenu';
 import { useT } from '@/i18n';
 import { useLocaleStore } from '@/store/locale';
 import { useCan } from '@/store/permissions';
 import { layout } from '@/theme/tokens';
+import { toast } from '@/store/toast';
 import { useTheme } from '@/theme/useTheme';
 import type { Note } from '@/types/api';
+import { confirm } from '@/utils/confirm';
 import { longDate } from '@/utils/dates';
 import { groupConsecutive } from '@/utils/group';
 
@@ -37,6 +40,9 @@ function NotesScreen() {
   const tabBarInset = useTabBarInset();
   const locale = useLocaleStore((state) => state.locale);
   const canCreate = useCan('notes.create');
+  const canEdit = useCan('notes.update');
+  const canDelete = useCan('notes.delete');
+  const remove = useDeleteNote();
   const [search, setSearch] = useState('');
   const term = useDebouncedValue(search.trim());
   const [typeUuid, setTypeUuid] = useState<string | null>(null);
@@ -45,6 +51,16 @@ function NotesScreen() {
   const groups = useMemo(() => groupConsecutive(list.items, (note) => note.occurred_at), [list.items]);
   const open = (note: Note | null) => router.push(note ? { pathname: '/note-form', params: { uuid: note.uuid } } : '/note-form');
   const view = (note: Note) => router.push({ pathname: '/notes/[uuid]', params: { uuid: note.uuid } });
+  const destroy = async (note: Note) => {
+    const ok = await confirm({ title: t('Delete this note?'), message: note.title, confirmLabel: t('Delete'), destructive: true });
+    if (!ok) return;
+    try {
+      await remove.mutateAsync(note.uuid);
+      toast(t('Note deleted.'), 'success');
+    } catch (error) {
+      toast(t(apiErrorMessage(error)), 'error');
+    }
+  };
   const typeName = types.find((type) => type.uuid === typeUuid)?.name ?? null;
 
   return (
@@ -85,6 +101,8 @@ function NotesScreen() {
                     subtitle={[note.occurred_time, note.type?.name, note.content.split('\n')[0]].filter(Boolean).join(' · ')}
                     divider={index < group.items.length - 1}
                     trailing={<IconButton icon={Eye} onPress={() => view(note)} accessibilityLabel={t('View details')} />}
+                    onPress={canEdit ? () => open(note) : undefined}
+                    onLongPress={canDelete ? () => void destroy(note) : undefined}
                   />
                 ))}
               </Card>
