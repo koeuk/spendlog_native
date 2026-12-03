@@ -32,11 +32,11 @@ export function HomeSpendingSummary({ data, month, onAddExpense }: { data: Dashb
   const overall = data.summary.overall;
   const displayedMonth = data.budget_month || month;
   const pace = budgetPace(displayedMonth, data.today.date, overall.budget === null ? null : amountNumber(overall.budget), amountNumber(overall.spent));
-  const onAccentMuted = rgba(theme.onAccent, 0.75);
+  const onAccentMuted = rgba(theme.text, 0.75);
 
   return (
     <View style={styles.stack}>
-      <Card style={[styles.month, { backgroundColor: theme.accent, borderColor: theme.accent }]}>
+      <Card style={[styles.month, { backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff', borderColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" weight="semibold" color={onAccentMuted} style={styles.eyebrow}>
             {displayedMonth === data.current_month ? t('This month') : monthLabel(displayedMonth, locale)}
@@ -44,24 +44,24 @@ export function HomeSpendingSummary({ data, month, onAddExpense }: { data: Dashb
           <AmountEye card="month" color={onAccentMuted} />
         </View>
         <View style={styles.amountRow}>
-          <Txt variant="display" color={theme.onAccent} style={styles.largeAmount} numberOfLines={1} adjustsFontSizeToFit>{monthMoney(overall.spent)}</Txt>
+          <Txt variant="display" color={theme.text} style={styles.largeAmount} numberOfLines={1} adjustsFontSizeToFit>{monthMoney(overall.spent)}</Txt>
           {overall.budget !== null && <Txt variant="label" color={onAccentMuted}>{t('of')} {monthMoney(overall.budget)}</Txt>}
         </View>
         {overall.budget === null ? (
           <View style={styles.rowBetween}>
             <Txt variant="label" color={onAccentMuted} style={styles.grow}>{t('No budget set')}</Txt>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/budgets')} style={[styles.setBudget, { backgroundColor: rgba(theme.onAccent, 0.12) }]}>
-              <Txt variant="label" weight="semibold" color={theme.onAccent}>{t('Set a budget')}</Txt>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/budgets')} style={[styles.setBudget, { backgroundColor: rgba(theme.text, 0.12) }]}>
+              <Txt variant="label" weight="semibold" color={theme.text}>{t('Set a budget')}</Txt>
             </Pressable>
           </View>
         ) : (
           <View style={styles.meter}>
             <View>
-              <ProgressBar percent={overall.bar_percent} color={statusColor(overall.status)} height={10} trackColor={rgba(theme.onAccent, 0.85)} />
-              {pace && <View pointerEvents="none" style={[styles.marker, { left: `${Math.min(99, pace.marker)}%`, backgroundColor: rgba(theme.onAccent, 0.4) }]} />}
+              <ProgressBar percent={overall.bar_percent} color={statusColor(overall.status)} height={10} trackColor={rgba(theme.text, 0.1)} />
+              {pace && <View pointerEvents="none" style={[styles.marker, { left: `${Math.min(99, pace.marker)}%`, backgroundColor: rgba(theme.text, 0.4) }]} />}
             </View>
             <View style={styles.rowBetween}>
-              <Txt weight="bold" color={theme.onAccent} style={styles.grow}>
+              <Txt weight="bold" color={theme.text} style={styles.grow}>
                 {t(amountNumber(overall.remaining) < 0 ? ':amount over budget' : ':amount left', { amount: monthMoney(overall.remaining) })}
               </Txt>
               <Txt variant="caption" color={onAccentMuted}>{monthHidden ? '••%' : overall.percent === null ? '—' : `${overall.percent}%`}</Txt>
