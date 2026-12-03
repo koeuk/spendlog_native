@@ -84,12 +84,12 @@ export const DESTINATIONS: Destination[] = [
     md: "account_balance_wallet",
   },
   {
-    name: "reports",
-    label: "Reports",
-    icon: "bar-chart-outline",
-    activeIcon: "bar-chart",
-    sf: { default: "chart.bar", selected: "chart.bar.fill" },
-    md: "bar_chart",
+    name: "income",
+    label: "Income",
+    icon: "cash-outline",
+    activeIcon: "cash",
+    sf: { default: "banknote", selected: "banknote.fill" },
+    md: "payments",
   },
   // Not a page: pressing it opens the module menu sheet and the current screen stays.
   {
@@ -105,7 +105,7 @@ export const DESTINATIONS: Destination[] = [
 /** Menu destinations pushed inside the dashboard stack; Menu lights up while one is open. */
 export const MENU_SCREENS = [
   "savings",
-  "income",
+  "reports",
   "recurring",
   "borrowings",
   "habits",

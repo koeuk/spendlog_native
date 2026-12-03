@@ -130,6 +130,25 @@ async function fetchUserCashReceipts(userId) {
     return [...incomes, ...missingReceipts];
 }
 
+/**
+ * Cash that leaves the wallet without being an expense: loan repayments, and
+ * money moved into savings (a withdrawal is negative, so it moves back).
+ * Borrowed cash counts as a receipt, so a repayment has to count as a payment
+ * or the balance keeps money that was handed back.
+ */
+async function fetchUserCashPayments(userId) {
+    const [repaymentsRes, savingsRes] = await Promise.all([
+        supabase.from('borrowing_repayments').select('amount, paid_on, created_at').eq('user_id', userId),
+        supabase.from('savings_entries').select('amount, saved_on, created_at').eq('user_id', userId),
+    ]);
+    if (repaymentsRes.error) throw repaymentsRes.error;
+    if (savingsRes.error) throw savingsRes.error;
+    return [
+        ...(repaymentsRes.data || []).map(row => ({ amount: row.amount, on: row.paid_on, created_at: row.created_at })),
+        ...(savingsRes.data || []).map(row => ({ amount: row.amount, on: row.saved_on, created_at: row.created_at })),
+    ];
+}
+
 async function sumExpensesAfterBaseline(userId, startDate, baselineMs, endDate = null) {
     try {
         let query = supabase
@@ -260,8 +279,9 @@ export const balanceService = {
         const resolvedUserId = userId || await requireUserId();
         const range = resolveExpensePeriod(period, at);
 
-        const [incomesRows, periodReportSpent] = await Promise.all([
+        const [incomesRows, paymentRows, periodReportSpent] = await Promise.all([
             fetchUserCashReceipts(resolvedUserId),
+            fetchUserCashPayments(resolvedUserId),
             preloadedPeriodSpent !== null
                 ? Promise.resolve(round2(preloadedPeriodSpent))
                 : getExpenseTotalForSpan(resolvedUserId, range.startDate, range.endDate),
@@ -275,6 +295,9 @@ export const balanceService = {
         let trackedPeriodIncome = 0;
 
         const priorEnd = range.startDate ? dayBefore(range.startDate) : null;
+        // The current balance is cash on hand today: a row dated ahead (income
+        // logged early, a typo in the year) has not happened yet.
+        const todayStr = formatDate(new Date());
 
         for (const row of incomesRows) {
             const amount = Number(row.amount) || 0;
@@ -286,7 +309,7 @@ export const balanceService = {
             }
 
             if (isAfterBaseline(d, row.created_at, config.start_date, baselineMs)) {
-                allTrackedIncome += amount;
+                if (d <= todayStr) allTrackedIncome += amount;
                 if (range.startDate && d < range.startDate) {
                     trackedPriorIncome += amount;
                 } else if ((!range.startDate || d >= range.startDate) && (!range.endDate || d <= range.endDate)) {
@@ -295,20 +318,36 @@ export const balanceService = {
             }
         }
 
+        let reportPeriodPaid = 0;
+        let allTrackedPaid = 0;
+        let trackedPriorPaid = 0;
+        let trackedPeriodPaid = 0;
+
+        for (const row of paymentRows) {
+            const amount = Number(row.amount) || 0;
+            const d = typeof row.on === 'string' ? row.on.slice(0, 10) : '';
+            if (!d) continue;
+            const inPeriod = (!range.startDate || d >= range.startDate) && (!range.endDate || d <= range.endDate);
+            if (inPeriod) reportPeriodPaid += amount;
+            if (isAfterBaseline(d, row.created_at, config.start_date, baselineMs)) {
+                if (d <= todayStr) allTrackedPaid += amount;
+                if (range.startDate && d < range.startDate) trackedPriorPaid += amount;
+                else if (inPeriod) trackedPeriodPaid += amount;
+            }
+        }
+
         let allTrackedSpent = 0;
         let trackedPriorSpent = 0;
         let trackedPeriodSpent = 0;
 
         if (config.mode === 'now') {
-            allTrackedSpent = await sumExpensesAfterBaseline(resolvedUserId, config.start_date, baselineMs, null);
+            allTrackedSpent = await sumExpensesAfterBaseline(resolvedUserId, config.start_date, baselineMs, todayStr);
             if (range.startDate && priorEnd && priorEnd >= config.start_date) {
                 trackedPriorSpent = await sumExpensesAfterBaseline(resolvedUserId, config.start_date, baselineMs, priorEnd);
             }
             if (!range.endDate || range.endDate >= config.start_date) {
                 const endBound = range.endDate || null;
-                const upToEnd = endBound
-                    ? await sumExpensesAfterBaseline(resolvedUserId, config.start_date, baselineMs, endBound)
-                    : allTrackedSpent;
+                const upToEnd = await sumExpensesAfterBaseline(resolvedUserId, config.start_date, baselineMs, endBound);
                 trackedPeriodSpent = Math.max(0, round2(upToEnd - trackedPriorSpent));
             }
         } else {
@@ -317,9 +356,7 @@ export const balanceService = {
                 preloadedPeriodSpent !== null;
 
             const [allSpentRes, priorSpentRes, activePeriodSpentRes] = await Promise.all([
-                range.startDate === config.start_date && !range.endDate
-                    ? Promise.resolve(periodReportSpent)
-                    : getExpenseTotalForSpan(resolvedUserId, config.start_date, null),
+                getExpenseTotalForSpan(resolvedUserId, config.start_date, todayStr),
                 priorEnd && priorEnd >= config.start_date
                     ? getExpenseTotalForSpan(resolvedUserId, config.start_date, priorEnd)
                     : Promise.resolve(0),
@@ -339,16 +376,16 @@ export const balanceService = {
             trackedPeriodSpent = activePeriodSpentRes;
         }
 
-        const currentBalance = round2(config.opening_balance + allTrackedIncome - allTrackedSpent);
+        const currentBalance = round2(config.opening_balance + allTrackedIncome - allTrackedSpent - allTrackedPaid);
         const periodBeforeStart = Boolean(range.endDate && range.endDate < config.start_date);
         const carryover = periodBeforeStart
             ? 0
-            : round2(config.opening_balance + trackedPriorIncome - trackedPriorSpent);
+            : round2(config.opening_balance + trackedPriorIncome - trackedPriorSpent - trackedPriorPaid);
         const periodIncomeForBalance = periodBeforeStart ? reportPeriodIncome : trackedPeriodIncome;
         const periodSpentForBalance = periodBeforeStart ? periodReportSpent : trackedPeriodSpent;
         const closingBalance = periodBeforeStart
-            ? round2(reportPeriodIncome - periodReportSpent)
-            : round2(carryover + trackedPeriodIncome - trackedPeriodSpent);
+            ? round2(reportPeriodIncome - periodReportSpent - reportPeriodPaid)
+            : round2(carryover + trackedPeriodIncome - trackedPeriodSpent - trackedPeriodPaid);
 
         return {
             mode: config.mode,
@@ -366,6 +403,8 @@ export const balanceService = {
             current_balance: currentBalance,
             total_income: round2(allTrackedIncome),
             total_spent: round2(allTrackedSpent),
+            period_paid: round2(reportPeriodPaid),
+            total_paid: round2(allTrackedPaid),
         };
     },
 };

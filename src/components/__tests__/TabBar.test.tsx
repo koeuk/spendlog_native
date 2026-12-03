@@ -47,7 +47,7 @@ function setup(index = 0, prevented = false) {
   const navigateToTab = jest.fn();
   const onMenu = jest.fn();
   const emit = jest.fn(() => ({ defaultPrevented: prevented }));
-  const routes = ['(dashboard)', 'expenses', 'budgets', 'reports', '(profile)'].map((name) => ({ name, key: name }));
+  const routes = ['(dashboard)', 'expenses', 'budgets', 'income', '(profile)'].map((name) => ({ name, key: name }));
   const props = {
     state: { routes, index }, emitter: { emit }, navigateToTab, onMenu,
   } as unknown as ComponentProps<typeof TabBar>;
@@ -78,7 +78,7 @@ it('respects prevented navigation', async () => {
 });
 
 it('returns Home to the dashboard when reselected from a nested menu screen', async () => {
-  jest.mocked(usePathname).mockReturnValue('/income');
+  jest.mocked(usePathname).mockReturnValue('/reports');
   const test = setup();
   await render(<TabBar {...test.props} />);
   await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
@@ -95,7 +95,7 @@ it('opens the menu sheet without navigating to the profile branch', async () => 
   expect(mockDismissTo).not.toHaveBeenCalled();
 });
 
-it.each(['/income', '/borrowings/123', '/savings'])('marks only Menu selected at %s', async (pathname) => {
+it.each(['/reports', '/borrowings/123', '/savings'])('marks only Menu selected at %s', async (pathname) => {
   jest.mocked(usePathname).mockReturnValue(pathname);
   await render(<TabBar {...setup().props} />);
   expect(screen.getByRole('tab', { name: 'Menu', selected: true })).toBeTruthy();
@@ -111,8 +111,8 @@ it('marks Menu selected on profile screens', async () => {
 it('emits long presses for tab listeners', async () => {
   const test = setup();
   await render(<TabBar {...test.props} />);
-  await fireEvent(screen.getByRole('tab', { name: 'Reports' }), 'longPress');
-  expect(test.emit).toHaveBeenCalledWith({ type: 'tabLongPress', target: 'reports' });
+  await fireEvent(screen.getByRole('tab', { name: 'Income' }), 'longPress');
+  expect(test.emit).toHaveBeenCalledWith({ type: 'tabLongPress', target: 'income' });
 });
 
 describe('clearance', () => {
@@ -144,7 +144,7 @@ describe('clearance', () => {
 });
 
 it('uses an outline / filled Ionicons pair for every tab, with Menu last', () => {
-  expect(DESTINATIONS.map((d) => d.label)).toEqual(['Home', 'Expenses', 'Budgets', 'Reports', 'Menu']);
+  expect(DESTINATIONS.map((d) => d.label)).toEqual(['Home', 'Expenses', 'Budgets', 'Income', 'Menu']);
   for (const d of DESTINATIONS) expect(d.icon).toBe(`${d.activeIcon}-outline`);
 });
 
