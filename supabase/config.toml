@@ -1,0 +1,8 @@
+# Edge functions this app deploys itself. Same Supabase project as ../budget.
+# Secrets: GEMINI_API_KEY (required), GEMINI_MODEL / GEMINI_CHAT_MODEL (optional).
+
+[functions.expense-draft]
+verify_jwt = true
+
+[functions.ai-chat]
+verify_jwt = true
