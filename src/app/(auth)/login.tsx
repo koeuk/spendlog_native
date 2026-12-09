@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { login } from '@/api/endpoints/auth';
 import { AuthShell } from '@/components/AuthShell';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { Input } from '@/components/Input';
 import { PillButton } from '@/components/PillButton';
 import { Txt } from '@/components/Txt';
@@ -66,6 +67,7 @@ export default function LoginScreen() {
         }
       />
       <PillButton label={t('Sign in')} onPress={submit} loading={form.submitting} block />
+      <GoogleSignInButton />
       <View style={styles.links}>
         <Pressable accessibilityRole="link" onPress={() => router.push('/forgot-password')}>
           <Txt variant="label" color={theme.accent}>

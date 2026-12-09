@@ -28,8 +28,10 @@ export const supabase = createClient(url || 'http://localhost', anonKey || 'miss
     storage: isServer ? serverStorage : AsyncStorage,
     persistSession: true,
     autoRefreshToken: !isServer,
-    // No browser redirect lands in a native app.
+    // The Google redirect is read by hand (see loginWithGoogle), never from the page URL.
     detectSessionInUrl: false,
+    // Google sign-in returns a one-time code that is exchanged for the session.
+    flowType: 'pkce',
   },
 });
 

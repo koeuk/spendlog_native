@@ -3,6 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { register } from '@/api/endpoints/auth';
 import { AuthShell } from '@/components/AuthShell';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { Input } from '@/components/Input';
 import { PillButton } from '@/components/PillButton';
 import { Txt } from '@/components/Txt';
@@ -76,6 +77,7 @@ export default function RegisterScreen() {
         onSubmitEditing={submit}
       />
       <PillButton label={t('Create account')} onPress={submit} loading={form.submitting} block />
+      <GoogleSignInButton />
       <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/login'))} style={styles.link}>
         <Txt variant="label" color={theme.accent} align="center">
           {t('Already have an account? Sign in')}

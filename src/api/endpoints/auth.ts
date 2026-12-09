@@ -1,3 +1,6 @@
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+
 import { normalizePermissions } from '@/backend/lib/permissions';
 import { supabase } from '@/backend/lib/supabase';
 import { sessionService } from '@/backend/services/sessionService';
@@ -79,6 +82,43 @@ export async function login(payload: LoginPayload): Promise<AuthResponse> {
   }
   sessionService.record(data.user.id, { signInAt: data.user.last_sign_in_at }).catch(() => {});
   return { token: data.session.access_token, user: mapUser(profile, data.user) };
+}
+
+/** Where Google sends the browser back to: `spendlog://auth/callback`, or this site's `/auth/callback` on the web. */
+export const GOOGLE_REDIRECT_PATH = 'auth/callback';
+
+/**
+ * Signs in with Google through Supabase: opens Google's page in a browser
+ * sheet (a popup on the web), then trades the returned code for a session.
+ * Resolves `null` when the person closes the sheet without signing in.
+ */
+export async function loginWithGoogle(): Promise<AuthResponse | null> {
+  const redirectTo = Linking.createURL(GOOGLE_REDIRECT_PATH);
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+  });
+  if (error || !data.url) throw new ApiError(error?.message ?? 'Google sign-in is not available right now.', 400);
+
+  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  if (result.type !== 'success') return null;
+
+  const { queryParams } = Linking.parse(result.url);
+  const failure = queryParams?.error_description ?? queryParams?.error;
+  if (failure) throw new ApiError(String(failure), 400);
+  const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
+  if (!code) throw new ApiError('Google did not return a sign-in code. Try again.', 400);
+
+  const exchanged = await supabase.auth.exchangeCodeForSession(code);
+  if (exchanged.error) throw new ApiError(exchanged.error.message, 400);
+  const { user, session } = exchanged.data;
+  const profile = await profileFor(user.id);
+  if (profile.status && profile.status !== 'active') {
+    await supabase.auth.signOut({ scope: 'local' });
+    throw new ApiError('This account is not active.', 403);
+  }
+  sessionService.record(user.id, { signInAt: user.last_sign_in_at }).catch(() => {});
+  return { token: session.access_token, user: mapUser(profile, user) };
 }
 
 /**
