@@ -37,7 +37,7 @@ export async function getDashboard(params: DashboardParams = {}): Promise<Dashbo
   const today = formatDate(new Date());
   const month = resolveExpensePeriod('month', budgetMonth);
 
-  const [summary, breakdown, todaySummary, recent, incomes, savings, health] = await Promise.all([
+  const [summary, breakdown, todaySummary, recent, incomes, savings, health, lending] = await Promise.all([
     svc.budgets.forMonth(budgetMonth, userId),
     svc.dashboard.getBreakdown(breakdownPeriod, breakdownAnchor, userId),
     svc.expenseSummary.get(userId, { startDate: today, endDate: today, bucket: 'day' }),
@@ -51,6 +51,8 @@ export async function getDashboard(params: DashboardParams = {}): Promise<Dashbo
     supabase.from('incomes').select('amount').eq('user_id', userId).gte('received_on', month.startDate).lte('received_on', month.endDate),
     getSavingsSummary(budgetMonth),
     svc.dashboard.getFinancialHealth(userId, current),
+    // Lending is optional: no table yet or no permission just hides the tile.
+    (svc.lendings.summary() as Promise<Row>).catch(() => null),
   ]);
   if (recent.error) throw recent.error;
   if (incomes.error) throw incomes.error;
@@ -94,6 +96,9 @@ export async function getDashboard(params: DashboardParams = {}): Promise<Dashbo
       percent: savings.percent,
       total_saved: savings.total_saved,
     },
+    owed_to_me: lending
+      ? { total: money(lending.owed), people_count: Number(lending.people_count) || 0, overdue_count: Number(lending.overdue_count) || 0 }
+      : undefined,
     financial_health: {
       net_worth: money(netWorth),
       total_savings: money(h.total_savings),

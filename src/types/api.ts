@@ -195,6 +195,8 @@ export interface Dashboard {
   /** What was left unspent before the budget month, rolled into it. */
   carryover: Money;
   savings: DashboardSavings;
+  /** What people still owe me (Lending). Not part of net worth: lent cash was never taken off the balance. */
+  owed_to_me?: { total: Money; people_count: number; overdue_count: number };
   /** Cash balance plus savings, less what is still owed, with a health badge. */
   financial_health?: FinancialHealth;
 }
@@ -354,6 +356,54 @@ export interface BorrowingSummary {
   settled_count: number;
   overdue_count: number;
   by_lender_type: { lender_type: LenderType; label: string; outstanding: Money; count: number }[];
+}
+
+/** Money I lent someone, and what they have paid back. */
+export interface Lending {
+  uuid: string;
+  borrower: string;
+  amount: Money;
+  repaid: Money;
+  remaining: Money;
+  percent_repaid: number;
+  settled: boolean;
+  overdue: boolean;
+  due_soon: boolean;
+  /** Days from today to the due date; negative once overdue. */
+  days_diff: number | null;
+  lent_on: Ymd;
+  due_on: Ymd | null;
+  note: string | null;
+  /** Only on a single lending. */
+  repayments?: Repayment[];
+}
+
+/** Everyone who owes me, one row per person. */
+export interface LendingPerson {
+  key: string;
+  name: string;
+  lent: Money;
+  repaid: Money;
+  owed: Money;
+  percent_repaid: number;
+  settled: boolean;
+  overdue: boolean;
+  due_soon: boolean;
+  next_due_on: Ymd | null;
+  next_days_diff: number | null;
+  loans: Lending[];
+}
+
+export interface LendingSummary {
+  owed: Money;
+  lent: Money;
+  repaid: Money;
+  overdue_amount: Money;
+  people_count: number;
+  open_count: number;
+  settled_count: number;
+  overdue_count: number;
+  due_soon_count: number;
 }
 
 export interface LenderOptions {

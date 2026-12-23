@@ -25,6 +25,7 @@ describe('useDashboardCardsStore', () => {
     useDashboardCardsStore.getState().toggleCard('today');
     useDashboardCardsStore.getState().toggleCard('balance');
     useDashboardCardsStore.getState().toggleCard('savings');
+    useDashboardCardsStore.getState().toggleCard('owed');
 
     const visibleBefore = useDashboardCardsStore.getState().cards.filter((c) => c.visible);
     expect(visibleBefore.length).toBe(1);
@@ -38,10 +39,10 @@ describe('useDashboardCardsStore', () => {
   });
 
   it('reorders cards with moveCard', () => {
-    // Initially [today, balance, savings, income]
+    // Initially [today, balance, savings, income, owed]
     useDashboardCardsStore.getState().moveCard(0, 1);
     const order = useDashboardCardsStore.getState().cards.map((c) => c.id);
-    expect(order).toEqual(['balance', 'today', 'savings', 'income']);
+    expect(order).toEqual(['balance', 'today', 'savings', 'income', 'owed']);
   });
 
   it('resets cards to default', () => {

@@ -1,4 +1,4 @@
-import { LogOut, Search, Bot, ChartNoAxesColumn, CircleHelp, Flame, Handshake, Landmark, NotebookPen, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
+import { LogOut, Search, Bot, ChartNoAxesColumn, CircleHelp, Flame, HandHeart, Handshake, Landmark, NotebookPen, History, Languages, Moon, PiggyBank, Repeat, Settings, Sun, Tag, Tags, Users, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
@@ -31,6 +31,7 @@ const GROUPS = ['Money', 'Organize', 'Account', 'Administration'] as const;
 const ENTRIES: Entry[] = [
   { group: 'Money', icon: PiggyBank, label: 'Savings', branch: '(profile)', screen: 'savings', permission: 'savings.view' },
   { group: 'Money', icon: Handshake, label: 'Borrowing', branch: '(profile)', screen: 'borrowings/index', permission: 'borrowings.view' },
+  { group: 'Money', icon: HandHeart, label: 'Lending', branch: '(profile)', screen: 'lendings/index', permission: 'borrowings.view' },
   { group: 'Money', icon: Repeat, label: 'Recurring', branch: '(profile)', screen: 'recurring', permission: 'expenses.view' },
   { group: 'Money', icon: ChartNoAxesColumn, label: 'Reports', branch: '(profile)', screen: 'reports', permission: 'reports.view' },
   { group: 'Money', icon: Bot, label: 'Ask AI', branch: '(profile)', screen: 'chat', permission: 'chat.use' },

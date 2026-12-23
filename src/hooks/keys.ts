@@ -32,6 +32,9 @@ export const keys = {
   borrowing: (uuid: string) => ['borrowings', 'one', uuid] as const,
   borrowingSummary: ['borrowings', 'summary'] as const,
   lenders: ['borrowings', 'lenders'] as const,
+  lendings: (status: string) => ['lendings', 'list', status] as const,
+  lending: (uuid: string) => ['lendings', 'one', uuid] as const,
+  lendingBorrowers: ['lendings', 'borrowers'] as const,
   activity: (filters: ActivityFilters) => ['activity', filters] as const,
   faqs: ['faqs'] as const,
   adminUsers: ['admin', 'users'] as const,
@@ -50,6 +53,7 @@ type Root =
   | 'recurring'
   | 'savings'
   | 'borrowings'
+  | 'lendings'
   | 'activity'
   | 'faqs'
   | 'admin'
@@ -70,5 +74,7 @@ export const touches = {
   savings: ['savings', 'dashboard', 'activity'] as Root[],
   // Borrowed cash lands in the balance and debt in net worth.
   borrowing: ['borrowings', 'dashboard', 'reports', 'activity'] as Root[],
+  // Lending is its own ledger; it does not move the balance.
+  lending: ['lendings', 'activity'] as Root[],
   category: ['categories', 'expenses', 'budgets', 'dashboard', 'reports', 'activity'] as Root[],
 };

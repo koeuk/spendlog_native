@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-export type SummaryCardId = 'today' | 'balance' | 'savings' | 'income';
+export type SummaryCardId = 'today' | 'balance' | 'savings' | 'income' | 'owed';
 
 export interface SummaryCardItem {
   id: SummaryCardId;
@@ -14,6 +14,7 @@ export const DEFAULT_SUMMARY_CARDS: SummaryCardItem[] = [
   { id: 'balance', visible: true },
   { id: 'savings', visible: true },
   { id: 'income', visible: true },
+  { id: 'owed', visible: true },
 ];
 
 interface DashboardCardsState {

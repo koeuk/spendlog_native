@@ -18,6 +18,7 @@ import { expenseSummaryService } from './services/expenseSummary';
 import { habitsService } from './services/habits';
 import { incomesService } from './services/incomes';
 import { lenderTypesService } from './services/lenderTypes';
+import { lendingsService } from './services/lendings';
 import { notesService } from './services/notes';
 import { recurringService } from './services/recurring';
 import { reportsService } from './services/reports';
@@ -40,6 +41,7 @@ export const svc = {
   habits: habitsService as unknown as Loose,
   incomes: incomesService as unknown as Loose,
   lenderTypes: lenderTypesService as unknown as Loose,
+  lendings: lendingsService as unknown as Loose,
   notes: notesService as unknown as Loose,
   recurring: recurringService as unknown as Loose,
   reports: reportsService as unknown as Loose,

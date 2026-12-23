@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, ChevronDown, ChevronUp, PiggyBank, RotateCcw, Wallet, type LucideIcon } from 'lucide-react-native';
+import { Banknote, CalendarDays, ChevronDown, ChevronUp, HandHeart, PiggyBank, RotateCcw, Wallet, type LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { IconDisc } from '@/components/IconDisc';
@@ -36,6 +36,11 @@ const CARD_META: Record<SummaryCardId, CardMeta> = {
     icon: Banknote,
     titleKey: 'Income',
     subtitleKey: 'Monthly income total & sources',
+  },
+  owed: {
+    icon: HandHeart,
+    titleKey: 'Owed to me',
+    subtitleKey: 'Money people still owe you',
   },
 };
 

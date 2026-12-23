@@ -6,6 +6,7 @@ import { AmountEye } from "@/components/AmountEye";
 import { ProgressBar } from "@/components/ProgressBar";
 import { Txt } from "@/components/Txt";
 import { useCardHidden, useMoney } from '@/store/amounts';
+import { useCan } from '@/store/permissions';
 import { useT } from "@/i18n";
 import {
   useDashboardCardsStore,
@@ -41,12 +42,17 @@ export function SummaryControlCard({
   const balanceMoney = useMoney("balance");
   const savingsMoney = useMoney("savings");
   const incomeMoney = useMoney("income");
+  const owedMoney = useMoney("owed");
+  const canSeeLending = useCan("borrowings.view");
   // A hidden balance should not give its sign away in red.
   const balanceHidden = useCardHidden("balance");
   const theme = useTheme();
   const router = useRouter();
   const cards = useDashboardCardsStore((state) => state.cards);
-  const visibleCards = cards.filter((c) => c.visible && c.id !== "today");
+  // The lending tile only shows when there is lending data to show.
+  const visibleCards = cards.filter(
+    (c) => c.visible && c.id !== "today" && (c.id !== "owed" || (canSeeLending && Boolean(data.owed_to_me))),
+  );
   if (visibleCards.length === 0) return null;
 
   const tileBg = theme.isDark ? theme.surface : "rgba(255, 255, 255, 0.9)";
@@ -186,6 +192,58 @@ export function SummaryControlCard({
             </View>
           </View>
         );
+      case "owed": {
+        const owed = data.owed_to_me;
+        if (!owed) return null;
+        const owesNothing = amountNumber(owed.total) <= 0;
+        return (
+          <View key="owed" style={styles.tilePress}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("Owed to me")}
+              onPress={() => router.push("/lendings")}
+              style={[
+                styles.tile,
+                { backgroundColor: tileBg, borderColor: tileBorder },
+              ]}
+            >
+              <View style={styles.rowBetween}>
+                <Txt variant="label" faint={0.6}>
+                  {t("Owed to me")}
+                </Txt>
+                <View style={styles.tileActions}>
+                  <View style={styles.eyeSpace} />
+                  <ChevronRight size={16} color={theme.faint(0.3)} />
+                </View>
+              </View>
+              <Txt
+                variant="xl"
+                color={owesNothing ? theme.text : theme.accent}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {owedMoney(owed.total)}
+              </Txt>
+              <Txt
+                variant="caption"
+                color={owed.overdue_count > 0 ? theme.errorInk : theme.faint(0.5)}
+                numberOfLines={1}
+              >
+                {owesNothing
+                  ? t("Nobody owes you money right now.")
+                  : owed.overdue_count > 0
+                    ? t(":count loan(s) are late paying you back.", { count: owed.overdue_count })
+                    : owed.people_count === 1
+                      ? t("From 1 person")
+                      : t("From :count people", { count: owed.people_count })}
+              </Txt>
+            </Pressable>
+            <View style={styles.tileEye}>
+              <AmountEye card="owed" />
+            </View>
+          </View>
+        );
+      }
     }
   };
 
